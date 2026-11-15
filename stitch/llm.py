@@ -34,6 +34,11 @@ PRICES = {
                          "long_prompt": 100_000, "long_input": 0.50, "long_output": 2.50},
     "claude-opus-5-5": {"input": 4.00, "output": 20.00, "cache_write": 5.00, "cache_read": 0.20},
     "claude-fable-5-2": {"input": 8.00, "output": 40.00, "cache_write": 10.00, "cache_read": 0.20},
+    # Google paid-tier prices (output includes thinking), from aistudio.google.com/docs/pricing,
+    # read 2026-11-15. On the free tier the actual charge is $0; the ledger books these
+    # paid-equivalent prices anyway, so the caps hold even if the key's project is billed.
+    "gemini-3.5-flash-lite": {"input": 0.30, "output": 2.50, "cache_write": 0.30, "cache_read": 0.03},
+    "gemini-3.8-flash": {"input": 0.75, "output": 3.75, "cache_write": 0.75, "cache_read": 0.075},
 }
 BATCH_DISCOUNT = 0.5
 CAPS = {"pilot": 10.0, "project": 100.0}
@@ -144,10 +149,50 @@ def api_key() -> str:
     return key
 
 
-def make_client():
+class GeminiClient:
+    """Marker for the Gemini route; calls go through stitch.gemini (plain HTTPS)."""
+
+    def __init__(self):
+        from . import gemini
+        gemini.gemini_key()   # fail early if the key is missing
+
+
+def make_client(model: str = "claude"):
+    if model.startswith("gemini"):
+        return GeminiClient()
     import anthropic
     return anthropic.Anthropic(api_key=api_key(), base_url=API_BASE_URL, max_retries=4,
                                timeout=900.0)
+
+
+def _call_gemini(ledger, phase, reserved, row, *, model, effort, system, prompt, schema,
+                 max_tokens) -> dict:
+    from . import gemini
+    events: list = []
+    t0 = time.time()
+    try:
+        resp = gemini.generate(model, system, prompt, schema, max_tokens,
+                               thinking={"thinkingLevel": effort}, events=events)
+    except Exception as e:  # noqa: BLE001 - every failure must be booked
+        billed = not isinstance(e, (gemini.GeminiError, gemini.QuotaExhausted))
+        row.update(cost_usd=reserved if billed else 0.0, cost_is_worst_case=billed,
+                   error=f"{type(e).__name__}: {str(e)[:300]}", waits=events,
+                   seconds=round(time.time() - t0, 2))
+        ledger.settle(phase, reserved, row)
+        raise
+    i, cached, vis, thought = gemini.response_usage(resp)
+    o = vis + thought
+    cost = call_cost(model, i - cached, 0, cached, o)
+    row.update(model_served=resp.get("modelVersion"), request_id=resp.get("responseId"),
+               input_tokens=i, cache_write_tokens=0, cache_read_tokens=cached,
+               output_tokens=o, thinking_tokens=thought, cost_usd=cost,
+               cost_basis="paid-tier equivalent", stop_reason=gemini.finish_reason(resp),
+               waits=events, seconds=round(time.time() - t0, 2))
+    ledger.settle(phase, reserved, row)
+    return {"text": gemini.response_text(resp), "stop_reason": row["stop_reason"],
+            "cost_usd": cost, "input_tokens": i, "cache_write_tokens": 0,
+            "cache_read_tokens": cached, "output_tokens": o, "model_served": row["model_served"],
+            "request_id": row["request_id"], "seconds": row["seconds"]}
 
 
 def _usage(msg) -> tuple[int, int, int, int]:
@@ -163,6 +208,11 @@ def call_model(client, ledger: Ledger, *, phase: str, run: str, item: str, model
     Raises BudgetExceeded before the call if a cap could be broken."""
     est_in = estimate_tokens(system + prompt + (json.dumps(schema) if schema else ""))
     reserved = ledger.reserve(phase, call_cost(model, est_in, 0, 0, max_tokens))
+    if isinstance(client, GeminiClient):
+        row = {"run": run, "item": item, "model": model, "effort": effort, "mode": "sync",
+               "max_tokens": max_tokens, "provider": "google"}
+        return _call_gemini(ledger, phase, reserved, row, model=model, effort=effort,
+                            system=system, prompt=prompt, schema=schema, max_tokens=max_tokens)
     output_config = {"effort": effort}
     if schema is not None:
         output_config["format"] = {"type": "json_schema", "schema": schema}

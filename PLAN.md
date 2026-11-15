@@ -8,13 +8,15 @@ and will be scored as stated, whatever the results.
 - **Models:**
   - smallest: `claude-haiku-5-5`;
   - top: `claude-opus-5-5` (owner's choice, on cost grounds, over `claude-fable-5-2`);
-  - another vendor's model only if the owner supplies a key for it.
+  - another vendor: `gemini-3.5-flash-lite` (the owner supplied a Gemini key; free tier, thinking level `medium`).
   - Ids are checked against the live model list by `scripts/check_models.py` before any run.
 - **Effort:** fixed at `medium`, the default for both models. Stage 1 adds one sensitivity check at `high`, on a subset of the grid.
 - **Answers:** structured output (JSON schema with name and room enums), streamed, `max_tokens` 32000. Thinking counts toward `max_tokens`.
 - **Prompt:** `p1` is developed on dev worlds (seeds 0+) and frozen before any test world (seeds 100000+) is run. Any change after the pilot bumps the version and is logged.
 
 ## Pilot (Gate 1)
+
+*Amended 2026-11-15, logistics only, predictions unchanged.* The Anthropic account has no credit yet. The pilot below therefore runs first on `gemini-3.5-flash-lite` (free tier), with the same items. The Haiku pilot and Opus probe follow once there is credit.
 
 - **Haiku pilot:** `claude-haiku-5-5`, arm "alone", dev worlds 0–9 × widths 1–3 × all 8 ladder points × both renderings, which is ≤ 480 calls. Its purposes:
   - check parse and truncation rates;

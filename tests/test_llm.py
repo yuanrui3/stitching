@@ -75,3 +75,44 @@ def test_key_is_never_in_ledger(tmp_path, monkeypatch):
                    schema=None, max_tokens=100)
     led.close()
     assert "sk-test" not in (tmp_path / "calls.jsonl").read_text()
+
+
+def test_gemini_route_books_paid_equivalent_and_quota_stops(tmp_path, monkeypatch):
+    from stitch import gemini
+    monkeypatch.setenv("GEMINI_API_KEY", "test-not-a-real-key")
+    resp = {"candidates": [{"content": {"parts": [{"text": "thinking...", "thought": True},
+                                                  {"text": '{"culprit": "undetermined"}'}]},
+                            "finishReason": "STOP"}],
+            "usageMetadata": {"promptTokenCount": 1000, "candidatesTokenCount": 200,
+                              "thoughtsTokenCount": 1800}, "modelVersion": "gemini-3.5-flash-lite"}
+    monkeypatch.setattr(gemini, "generate", lambda *a, **k: resp)
+    led = llm.Ledger(tmp_path / "calls.jsonl")
+    r = llm.call_model(llm.make_client("gemini-3.5-flash-lite"), led, phase="pilot", run="t",
+                       item="g1", model="gemini-3.5-flash-lite", effort="medium", system="s",
+                       prompt="p", schema=None, max_tokens=1000)
+    assert r["text"] == '{"culprit": "undetermined"}'          # thought parts are dropped
+    assert r["output_tokens"] == 2000                           # thinking counts as output
+    assert r["cost_usd"] == pytest.approx((1000 * 0.30 + 2000 * 2.50) / 1e6)
+
+    def quota(*a, **k):
+        raise gemini.QuotaExhausted("daily")
+    monkeypatch.setattr(gemini, "generate", quota)
+    with pytest.raises(gemini.QuotaExhausted):
+        llm.call_model(llm.make_client("gemini-3.5-flash-lite"), led, phase="pilot", run="t",
+                       item="g2", model="gemini-3.5-flash-lite", effort="medium", system="s",
+                       prompt="p", schema=None, max_tokens=1000)
+    led.close()
+    rows = [json.loads(x) for x in (tmp_path / "calls.jsonl").read_text().splitlines()]
+    assert rows[1]["cost_usd"] == 0.0 and "QuotaExhausted" in rows[1]["error"]
+    assert "test-not-a-real-key" not in (tmp_path / "calls.jsonl").read_text()
+
+
+def test_quota_ids_parse():
+    from stitch import gemini
+    body = json.dumps({"error": {"code": 429, "details": [
+        {"@type": "type.googleapis.com/google.rpc.QuotaFailure",
+         "violations": [{"quotaId": "GenerateRequestsPerDayPerProjectPerModel-FreeTier"}]},
+        {"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": "17s"}]}})
+    err = gemini.GeminiError(429, body)
+    assert gemini.quota_ids(err) == ["GenerateRequestsPerDayPerProjectPerModel-FreeTier"]
+    assert gemini.daily_quota_exhausted(err) and gemini.retry_delay(err) == 17.0

@@ -54,3 +54,21 @@ One line of reasoning per decision. Newest at the bottom.
 - **Model answers are committed (`runs/<run>/answers.jsonl`, `scores.jsonl`); dry runs (`runs/dryrun/`) are not.** Answers are small, and re-scoring them must not require new calls.
 - **CIs come from a cluster bootstrap over worlds**, with a world's three widths in one cluster. The items within a world share the same hidden events, so they are not independent.
 - **Predictions written to PLAN.md before any model call.**
+
+## 2026-11-15 — session 1, continued (Gemini route)
+
+- **The Anthropic account has no credit (owner, 2026-11-15), and the owner chose Gemini's free tier.** The Gate 1 pilot therefore runs on Google's `gemini-3.5-flash-lite` instead of `claude-haiku-5-5`. Claude runs wait for credit. Gemini becomes the brief's "model from another vendor".
+- **Gemini subject is `gemini-3.5-flash-lite`, pinned (not the `-latest` alias).**
+  - It is the newest Flash-Lite in the live model list.
+  - Third-party reports put the free tier at roughly 500 requests/day for Flash-Lite against roughly 20 for Flash, and Pro models are not free. Google publishes the limits per project only in AI Studio.
+- **Gemini thinking level fixed at `medium`.** This matches the Claude effort level; the model's own default is `minimal`.
+- **Gemini is called over plain HTTPS with the standard library (`stitch/gemini.py`).** No new dependency is needed. The key goes only in the `x-goog-api-key` header, never in a URL or a log.
+- **The same JSON schema is sent as `responseJsonSchema`.** The smoke call confirmed that both the schema and `thinkingLevel` are accepted.
+- **The ledger books Gemini calls at paid-tier prices ($0.30 / $2.50 per M tokens, thinking included), although the free tier charges $0.**
+  - This keeps the caps safe if the key's project turns out to be billed.
+  - Rate-limit waits and their quota ids (which say "FreeTier") are logged with each call as evidence of the tier.
+  - A daily-quota 429 stops the run cleanly; rerunning resumes.
+- **Google may use free-tier prompts to improve its products (per its pricing page).** This is acceptable because every world is synthetic.
+- **Project files copied into Downloads\stitching by hand.** The app's folder move had not happened after two turns.
+  - The git repo was initialised on `main` and the first commit holds everything built so far.
+  - `.gitattributes` pins LF line endings.

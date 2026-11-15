@@ -49,6 +49,9 @@ python -m venv .venv && .venv\Scripts\pip install -r requirements.txt
 .venv\Scripts\python scripts/run_models.py --run pilot-haiku --phase pilot --model claude-haiku-5-5 --split dev --seeds 0-9
 .venv\Scripts\python scripts/run_models.py --run pilot-opus-probe --phase pilot --model claude-opus-5-5 --split dev --seeds 0 --styles plain --offsets -3,0,3,8
 .venv\Scripts\python scripts/summarize_run.py --run pilot-haiku
+# Gemini (needs GEMINI_API_KEY; free tier, resumable after a daily-quota stop)
+.venv\Scripts\python scripts/run_models.py --run pilot-gemini-flash-lite --phase pilot --model gemini-3.5-flash-lite --split dev --seeds 0-9 --workers 2
+.venv\Scripts\python scripts/summarize_run.py --run pilot-gemini-flash-lite
 # same pipeline with a fake client (no key, no spend): add --dry-run to run_models and summarize_run
 ```
 

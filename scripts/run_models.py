@@ -101,7 +101,7 @@ def main():
         from stitch.ceiling import ceiling_answer
         client = llm.FakeClient(lambda prompt: json.dumps(ceiling_answer(prompt)))
     else:
-        client = llm.make_client()
+        client = llm.make_client(a.model)
     ledger = llm.Ledger(base / "calls.jsonl")
     print(f"spent so far: pilot ${ledger.spent()['pilot']:.4f}, project ${ledger.spent()['project']:.4f}")
 
@@ -120,6 +120,9 @@ def main():
             stop.set()
             return it, None, f"budget: {e}"
         except Exception as e:  # noqa: BLE001
+            if type(e).__name__ == "QuotaExhausted":
+                stop.set()
+                return it, None, f"quota: {e}"
             return it, None, f"{type(e).__name__}: {str(e)[:300]}"
 
     n_ok = n_err = 0
@@ -151,7 +154,7 @@ def main():
                 s = ledger.spent()
                 print(f"  {n_ok} done; pilot ${s['pilot']:.4f}, project ${s['project']:.4f}")
     s = ledger.spent()
-    print(f"finished: {n_ok} answered, {n_err} errors{', STOPPED AT CAP' if stop.is_set() else ''}; "
+    print(f"finished: {n_ok} answered, {n_err} errors{', STOPPED (budget cap or daily quota; rerun to resume)' if stop.is_set() else ''}; "
           f"spent pilot ${s['pilot']:.4f}, project ${s['project']:.4f}")
     sys.exit(2 if stop.is_set() else 0)
 
