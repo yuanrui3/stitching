@@ -59,7 +59,7 @@ Stage 1 cells are width (3) × rendering (2) × ladder offset (8) × model (2).
    - The same check is run on the certainty-sheet over-claim rate.
 2. **Width 2 is easier than width 3.**
    - Holds if verdict accuracy and sheet accuracy, averaged over matched offsets, are higher at width 2 than at width 3, with the paired-bootstrap CI of the difference above 0.
-   - Reported with and without cases whose snap was triggered by an alibi (40 of 60 dev cases at width 3).
+   - Reported with and without cases whose snap was triggered by an alibi (40 of 60 dev worlds at width 3, 32 of 60 at width 2).
 3. **Alone, the model degrades with size; with the solver it stays flat, and its remaining errors are translation errors** (Stage 2, at 100 / 300 / 1,000 / 3,000 fragments).
    - "Degrades": accuracy at 3,000 is below accuracy at 100, with the CI of the difference above 0.
    - "Flat": the with-solver accuracy range across sizes is within 10 points.

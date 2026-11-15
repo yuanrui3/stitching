@@ -1,0 +1,18 @@
+{
+  "run": "pilot-gemini-flash-lite",
+  "phase": "pilot",
+  "arm": "alone",
+  "model": "gemini-3.5-flash-lite",
+  "effort": "medium",
+  "split": "dev",
+  "seeds": "0-9",
+  "widths": "1,2,3",
+  "styles": "plain,formal",
+  "offsets": null,
+  "max_tokens": 32000,
+  "prompt_version": "p1",
+  "structured_output": true,
+  "dry_run": false,
+  "sdk": "2.8.0",
+  "git_commit": "4310dcf63917634cbf73c94d9c536cfa21137d56"
+}

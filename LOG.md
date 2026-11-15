@@ -72,3 +72,12 @@ One line of reasoning per decision. Newest at the bottom.
 - **Project files copied into Downloads\stitching by hand.** The app's folder move had not happened after two turns.
   - The git repo was initialised on `main` and the first commit holds everything built so far.
   - `.gitattributes` pins LF line endings.
+- **Correction to the alibi count above.** Recounted on dev worlds 0–59 with the final generator, alibis trigger the snap in 10 of 60 cases at width 1 (not 14), 32 of 60 at width 2, and 40 of 60 at width 3 (unchanged). On the 30 built dev worlds the counts are 4, 16 and 19 of 30.
+- **The Gemini pilot stopped at the free-tier daily request quota after 436 of 478 items.**
+  - The 429's quota id ends in `-FreeTier`, which confirms the key's project is unbilled, so the actual charge is $0. The ledger books $2.94 at paid-tier prices.
+  - One connection reset was booked at its worst case ($0.08) and will be retried.
+  - The remaining 42 items resume after the quota resets.
+- **No "no-alibi" variant.** Measured on the 30 dev worlds, with alibis removed and every remaining true report kept:
+  - the culprit is ever settled in 27/30 cases at width 1, 21/30 at width 2 and only 8/30 at width 3;
+  - most width-3 cases would therefore have no snap point and no ladder.
+  - Instead, width effects are reported split by what settled the case (alibi vs anonymous reports), as PLAN.md already commits to. Anonymous width-3 testimony rarely suffices on its own; this is a finding to report, not a defect to engineer away.
