@@ -1,0 +1,221 @@
+"""Calls to subject models, with a per-call cost ledger and hard spending caps.
+
+Every Messages call is appended to the ledger (runs/calls.jsonl): tokens, cost,
+request id, stop reason. The API key is never logged or written anywhere.
+
+Spending guard. Before a call, its worst case (estimated input plus max_tokens of
+output, at full price) is reserved against both caps; after it, the actual cost
+replaces the reservation. A call that could break a cap is refused with
+BudgetExceeded, so the caps hold even with calls in flight. If a call dies in a way
+that may have been billed, the worst case is booked as its cost.
+
+Caps (from the brief): $10 for the pilot (rows with phase "pilot"), $100 for the
+whole project (all rows). Only one process may hold the ledger at a time.
+"""
+from __future__ import annotations
+
+import atexit
+import datetime as _dt
+import json
+import os
+import pathlib
+import sys
+import threading
+import time
+from types import SimpleNamespace
+
+API_BASE_URL = "https://api.anthropic.com"   # pinned, so no proxy or env override is used
+
+# USD per million tokens. Source: the claude-api skill's model table, read 2026-11-14.
+# Cache prices follow the standard multipliers (write 1.25x input, read 0.1x) where the
+# table gives none. Haiku 5.5 costs more on prompts over 100K tokens; ours are ~3K.
+PRICES = {
+    "claude-haiku-5-5": {"input": 0.10, "output": 0.50, "cache_write": 0.125, "cache_read": 0.01,
+                         "long_prompt": 100_000, "long_input": 0.50, "long_output": 2.50},
+    "claude-opus-5-5": {"input": 4.00, "output": 20.00, "cache_write": 5.00, "cache_read": 0.20},
+    "claude-fable-5-2": {"input": 8.00, "output": 40.00, "cache_write": 10.00, "cache_read": 0.20},
+}
+BATCH_DISCOUNT = 0.5
+CAPS = {"pilot": 10.0, "project": 100.0}
+PHASES = ("pilot", "stage1", "stage2", "stage3")
+
+
+class BudgetExceeded(RuntimeError):
+    pass
+
+
+def call_cost(model: str, input_tokens: int, cache_write: int, cache_read: int,
+              output_tokens: int, batch: bool = False) -> float:
+    p = PRICES[model]
+    pin, pout = p["input"], p["output"]
+    if "long_prompt" in p and input_tokens + cache_write + cache_read > p["long_prompt"]:
+        pin, pout = p["long_input"], p["long_output"]
+    usd = (input_tokens * pin + cache_write * p["cache_write"] + cache_read * p["cache_read"]
+           + output_tokens * pout) / 1e6
+    return usd * (BATCH_DISCOUNT if batch else 1.0)
+
+
+def estimate_tokens(text: str) -> int:
+    """Deliberately generous (3 characters per token); used only for reservations."""
+    return len(text) // 3 + 50
+
+
+class Ledger:
+    """Append-only JSONL ledger with cap enforcement. Thread-safe within one process."""
+
+    def __init__(self, path: str | os.PathLike, caps: dict = CAPS):
+        self.path = pathlib.Path(path)
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.caps = dict(caps)
+        self._lock = threading.Lock()
+        self._pending = {"pilot": 0.0, "project": 0.0}
+        self._spent = {"pilot": 0.0, "project": 0.0}
+        if self.path.exists():
+            for line in self.path.read_text(encoding="utf-8").splitlines():
+                if line.strip():
+                    row = json.loads(line)
+                    self._add(row["phase"], row["cost_usd"], self._spent)
+        self._lockfile = self.path.with_suffix(".lock")
+        try:
+            fd = os.open(self._lockfile, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+            os.write(fd, str(os.getpid()).encode())
+            os.close(fd)
+        except FileExistsError:
+            raise RuntimeError(f"{self._lockfile} exists: another run holds the ledger "
+                               "(delete it only if no run is active)") from None
+        atexit.register(self.close)
+
+    @staticmethod
+    def _add(phase: str, usd: float, acc: dict):
+        acc["project"] += usd
+        if phase == "pilot":
+            acc["pilot"] += usd
+
+    def spent(self) -> dict:
+        with self._lock:
+            return dict(self._spent)
+
+    def reserve(self, phase: str, usd: float) -> float:
+        if phase not in PHASES:
+            raise ValueError(f"unknown phase {phase!r}")
+        with self._lock:
+            for cap in ("pilot", "project"):
+                if cap == "pilot" and phase != "pilot":
+                    continue
+                if self._spent[cap] + self._pending[cap] + usd > self.caps[cap]:
+                    raise BudgetExceeded(
+                        f"{cap} cap ${self.caps[cap]:.2f}: spent ${self._spent[cap]:.4f}, "
+                        f"in flight ${self._pending[cap]:.4f}, next call up to ${usd:.4f}")
+            self._add(phase, usd, self._pending)
+            return usd
+
+    def settle(self, phase: str, reserved: float, row: dict):
+        row = {"ts": _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="seconds"),
+               "phase": phase, **row}
+        with self._lock:
+            self._add(phase, -reserved, self._pending)
+            self._add(phase, row["cost_usd"], self._spent)
+            with self.path.open("a", encoding="utf-8") as f:
+                f.write(json.dumps(row, sort_keys=True) + "\n")
+                f.flush()
+                os.fsync(f.fileno())
+
+    def close(self):
+        try:
+            self._lockfile.unlink()
+        except FileNotFoundError:
+            pass
+
+
+def api_key() -> str:
+    """ANTHROPIC_API_KEY from the process environment, or (Windows) the user-level
+    environment that `setx` writes, so a key set after the app started is still seen.
+    Never printed, logged or stored."""
+    key = os.environ.get("ANTHROPIC_API_KEY")
+    if not key and sys.platform == "win32":
+        import winreg
+        try:
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, "Environment") as h:
+                key, _ = winreg.QueryValueEx(h, "ANTHROPIC_API_KEY")
+        except OSError:
+            key = None
+    if not key:
+        raise SystemExit("ANTHROPIC_API_KEY is not set in the environment.")
+    return key
+
+
+def make_client():
+    import anthropic
+    return anthropic.Anthropic(api_key=api_key(), base_url=API_BASE_URL, max_retries=4,
+                               timeout=900.0)
+
+
+def _usage(msg) -> tuple[int, int, int, int]:
+    u = msg.usage
+    return (u.input_tokens or 0, getattr(u, "cache_creation_input_tokens", 0) or 0,
+            getattr(u, "cache_read_input_tokens", 0) or 0, u.output_tokens or 0)
+
+
+def call_model(client, ledger: Ledger, *, phase: str, run: str, item: str, model: str,
+               effort: str, system: str, prompt: str, schema: dict | None,
+               max_tokens: int) -> dict:
+    """One streamed Messages call. Returns {"text", "stop_reason", "cost_usd", ...}.
+    Raises BudgetExceeded before the call if a cap could be broken."""
+    est_in = estimate_tokens(system + prompt + (json.dumps(schema) if schema else ""))
+    reserved = ledger.reserve(phase, call_cost(model, est_in, 0, 0, max_tokens))
+    output_config = {"effort": effort}
+    if schema is not None:
+        output_config["format"] = {"type": "json_schema", "schema": schema}
+    t0 = time.time()
+    row = {"run": run, "item": item, "model": model, "effort": effort, "mode": "sync",
+           "max_tokens": max_tokens}
+    try:
+        with client.messages.stream(model=model, max_tokens=max_tokens, system=system,
+                                    messages=[{"role": "user", "content": prompt}],
+                                    output_config=output_config) as stream:
+            msg = stream.get_final_message()
+    except Exception as e:  # noqa: BLE001 - every failure must be booked
+        import anthropic
+        billed = not isinstance(e, (anthropic.APIStatusError, BudgetExceeded))
+        row.update(cost_usd=reserved if billed else 0.0, cost_is_worst_case=billed,
+                   error=f"{type(e).__name__}: {str(e)[:300]}", seconds=round(time.time() - t0, 2))
+        ledger.settle(phase, reserved, row)
+        raise
+    i, cw, cr, o = _usage(msg)
+    cost = call_cost(model, i, cw, cr, o)
+    text = "".join(b.text for b in msg.content if getattr(b, "type", "") == "text")
+    row.update(model_served=getattr(msg, "model", None),
+               request_id=getattr(msg, "_request_id", None), input_tokens=i,
+               cache_write_tokens=cw, cache_read_tokens=cr, output_tokens=o, cost_usd=cost,
+               stop_reason=msg.stop_reason, seconds=round(time.time() - t0, 2))
+    ledger.settle(phase, reserved, row)
+    return {"text": text, "stop_reason": msg.stop_reason, "cost_usd": cost, "input_tokens": i,
+            "cache_write_tokens": cw, "cache_read_tokens": cr, "output_tokens": o,
+            "model_served": row["model_served"], "request_id": row["request_id"],
+            "seconds": row["seconds"]}
+
+
+class FakeClient:
+    """Stands in for anthropic.Anthropic in dry runs and tests: no network, no key.
+    `responder(prompt) -> str` supplies the reply text; usage is invented but plausible."""
+
+    def __init__(self, responder):
+        self.messages = SimpleNamespace(stream=self._stream)
+        self._responder = responder
+
+    def _stream(self, *, model, max_tokens, system, messages, output_config):
+        prompt = messages[0]["content"]
+        text = self._responder(prompt)
+        msg = SimpleNamespace(
+            content=[SimpleNamespace(type="text", text=text)], stop_reason="end_turn",
+            model=model, _request_id="fake",
+            usage=SimpleNamespace(input_tokens=len(prompt) // 4, output_tokens=len(text) // 4 + 2000,
+                                  cache_creation_input_tokens=0, cache_read_input_tokens=0))
+
+        class _Ctx:
+            def __enter__(self_inner):
+                return SimpleNamespace(get_final_message=lambda: msg)
+
+            def __exit__(self_inner, *a):
+                return False
+        return _Ctx()

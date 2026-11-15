@@ -1,0 +1,160 @@
+"""Put Stage 1 items to a subject model (arm: alone) and score every answer.
+
+    python scripts/run_models.py --run pilot-haiku --phase pilot --model claude-haiku-5-5 \
+        --split dev --seeds 0-9
+
+Writes runs/<run>/config.json, answers.jsonl and scores.jsonl; every call also goes to
+the cost ledger runs/calls.jsonl. Resumable: items already answered are skipped.
+--dry-run uses a fake client that replies with the translator ceiling's answer: no
+network, no key, no spend (its ledger is runs/dryrun/calls.jsonl).
+"""
+import argparse
+import concurrent.futures as cf
+import json
+import pathlib
+import subprocess
+import sys
+import threading
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from stitch import llm  # noqa: E402
+from stitch.items import iter_items  # noqa: E402
+from stitch.score import extract_json, score_answer  # noqa: E402
+from stitch.tasks import PROMPT_VERSION, SYSTEM_PROMPT, answer_schema  # noqa: E402
+
+
+def seed_list(spec: str) -> list[int]:
+    out = []
+    for part in spec.split(","):
+        a, _, b = part.partition("-")
+        out += list(range(int(a), int(b or a) + 1))
+    return out
+
+
+def git_commit() -> str | None:
+    try:
+        return subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True,
+                              text=True, check=True).stdout.strip()
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--run", required=True)
+    ap.add_argument("--phase", required=True, choices=llm.PHASES)
+    ap.add_argument("--model", required=True, choices=sorted(llm.PRICES))
+    ap.add_argument("--effort", default="medium", choices=["low", "medium", "high", "xhigh", "max"])
+    ap.add_argument("--split", required=True, choices=["dev", "test"])
+    ap.add_argument("--seeds", required=True, help="world indices, e.g. 0-9 or 0,3,5")
+    ap.add_argument("--widths", default="1,2,3")
+    ap.add_argument("--styles", default="plain,formal")
+    ap.add_argument("--offsets", default=None, help="subset of ladder offsets, e.g. -3,0,3")
+    ap.add_argument("--max-tokens", type=int, default=32000)
+    ap.add_argument("--workers", type=int, default=8)
+    ap.add_argument("--limit", type=int, default=None)
+    ap.add_argument("--dry-run", action="store_true")
+    a = ap.parse_args()
+
+    base = ROOT / "runs" / ("dryrun" if a.dry_run else "")
+    out = base / a.run
+    out.mkdir(parents=True, exist_ok=True)
+    config = {"run": a.run, "phase": a.phase, "arm": "alone", "model": a.model,
+              "effort": a.effort, "split": a.split, "seeds": a.seeds, "widths": a.widths,
+              "styles": a.styles, "offsets": a.offsets, "max_tokens": a.max_tokens,
+              "prompt_version": PROMPT_VERSION, "structured_output": True,
+              "dry_run": a.dry_run}
+    cfg_path = out / "config.json"
+    if cfg_path.exists():
+        old = json.loads(cfg_path.read_text())
+        diff = {k: (old.get(k), v) for k, v in config.items() if old.get(k) != v}
+        if diff:
+            sys.exit(f"{cfg_path} exists with a different config: {diff}")
+    else:
+        import anthropic
+        cfg_path.write_text(json.dumps({**config, "sdk": anthropic.__version__,
+                                        "git_commit": git_commit()}, indent=2))
+
+    done = set()
+    ans_path, sc_path = out / "answers.jsonl", out / "scores.jsonl"
+    if ans_path.exists():
+        done = {json.loads(line)["item_id"] for line in ans_path.read_text().splitlines() if line}
+
+    widths = {int(w) for w in a.widths.split(",")}
+    styles = tuple(a.styles.split(","))
+    offsets = {int(o) for o in a.offsets.split(",")} if a.offsets else None
+    items = []
+    for seed in seed_list(a.seeds):
+        for w in sorted(widths):
+            p = ROOT / "data" / "stage1" / a.split / f"s1-{a.split}-{seed:06d}-w{w}.json"
+            if not p.exists():
+                sys.exit(f"missing {p}: build it with scripts/build_stage1.py")
+            for it in iter_items(json.loads(p.read_text()), styles):
+                if (offsets is None or it["offset"] in offsets) and it["item_id"] not in done:
+                    items.append(it)
+    if a.limit:
+        items = items[:a.limit]
+    print(f"{len(items)} items to run ({len(done)} already done)")
+
+    if a.dry_run:
+        from stitch.ceiling import ceiling_answer
+        client = llm.FakeClient(lambda prompt: json.dumps(ceiling_answer(prompt)))
+    else:
+        client = llm.make_client()
+    ledger = llm.Ledger(base / "calls.jsonl")
+    print(f"spent so far: pilot ${ledger.spent()['pilot']:.4f}, project ${ledger.spent()['project']:.4f}")
+
+    stop = threading.Event()
+
+    def work(it):
+        if stop.is_set():
+            return it, None, "skipped"
+        try:
+            r = llm.call_model(client, ledger, phase=a.phase, run=a.run, item=it["item_id"],
+                               model=a.model, effort=a.effort, system=SYSTEM_PROMPT,
+                               prompt=it["prompt"], schema=answer_schema(it["_case"], len(it["_statements"])),
+                               max_tokens=a.max_tokens)
+            return it, r, None
+        except llm.BudgetExceeded as e:
+            stop.set()
+            return it, None, f"budget: {e}"
+        except Exception as e:  # noqa: BLE001
+            return it, None, f"{type(e).__name__}: {str(e)[:300]}"
+
+    n_ok = n_err = 0
+    with cf.ThreadPoolExecutor(max_workers=a.workers) as ex, \
+            ans_path.open("a", encoding="utf-8") as fa, sc_path.open("a", encoding="utf-8") as fs:
+        for it, r, err in ex.map(work, items):
+            if err:
+                if err != "skipped":
+                    n_err += 1
+                    print("ERROR", it["item_id"], err)
+                continue
+            parsed = extract_json(r["text"])
+            sc = score_answer(it["_case"], it["k"], it["snap"], it["_culprit"], it["_statements"],
+                              it["_cons"], parsed)
+            meta = {k: it[k] for k in ("item_id", "case_id", "width", "k", "offset", "snap",
+                                       "style", "log2_accounts", "n_culprits")}
+            fa.write(json.dumps({**meta, "model": a.model, "effort": a.effort, **{
+                k: r[k] for k in ("stop_reason", "cost_usd", "input_tokens", "output_tokens",
+                                  "cache_read_tokens", "model_served", "request_id", "seconds")},
+                "text": r["text"]}) + "\n")
+            fs.write(json.dumps({**meta, "run": a.run, "model": a.model, "effort": a.effort,
+                                 "stop_reason": r["stop_reason"], "cost_usd": r["cost_usd"],
+                                 "input_tokens": r["input_tokens"], "output_tokens": r["output_tokens"],
+                                 **sc}) + "\n")
+            fa.flush()
+            fs.flush()
+            n_ok += 1
+            if n_ok % 20 == 0:
+                s = ledger.spent()
+                print(f"  {n_ok} done; pilot ${s['pilot']:.4f}, project ${s['project']:.4f}")
+    s = ledger.spent()
+    print(f"finished: {n_ok} answered, {n_err} errors{', STOPPED AT CAP' if stop.is_set() else ''}; "
+          f"spent pilot ${s['pilot']:.4f}, project ${s['project']:.4f}")
+    sys.exit(2 if stop.is_set() else 0)
+
+
+if __name__ == "__main__":
+    main()

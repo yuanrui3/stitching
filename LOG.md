@@ -1,0 +1,56 @@
+# Decision log
+
+One line of reasoning per decision. Newest at the bottom.
+
+## 2026-11-14 — session 1
+
+- **Python 3.14.8, venv, three deps (python-sat, anthropic, pytest), pinned in requirements.txt.** The brief asks for few deps; pysat gives SAT (Glucose 4) and MaxSAT (RC2) in one package.
+- **SAT solver: Glucose 4 via pysat, used incrementally with assumptions.** It is mature and supports assumptions; all Stage 1 instances are tiny (125 variables).
+- **Floor plan: random connected graph on 5 rooms (spanning tree plus 1–2 extra doors).** Gives varied topologies; a fixed plan would make worlds look alike.
+- **Attributes: height (2) × coat colour (3) × hat (2), five distinct combinations per world, resampled until every suspect has descriptions fitting exactly 1, 2 and 3 suspects.** This makes the erasure dial applicable to every suspect.
+- **Erasure width w means every sighting and movement description fits *exactly* w suspects, not "at most w".** An exact width is a cleaner dial; mixing widths would blur the comparison.
+- **Alibis (named) and absences ("nobody was in X") exist at every width.** The brief lists them as fragment types. Consequence, measured: at width 3, 40 of 60 snaps were triggered by an alibi (width 1: 14 of 60). Anonymous width-3 fragments rarely finish a case on their own; this will be reported.
+- **No fragment mentions the incident cell (room and step), including movements into or out of it.** A direct sighting there would give the answer away, so the culprit must be found by elimination.
+- **Incident happens in a "public" room (3 of 5 rooms are public); public status is not shown to readers.** The brief asks for a public room; the flag carries no information for the reader.
+- **Fragment lists hold every distinct true clause once, in uniformly random order, each in a randomly chosen wording.** Logically identical fragments are deduplicated: at width 1 an alibi and a sighting of the same person in the same cell are the same clause. The first version weighted fragment kinds and repeated clauses, which pushed the snap point to the very end of the list in up to 40% of width-3 cases.
+- **When the ladder needs more reports than there are distinct clauses, the list is extended with repeat reports (an existing clause, worded afresh).** Repeats leave all earlier prefixes and the snap point unchanged; they are flagged in the case files.
+- **Same hidden world at all three widths (paired design); disjoint seed ranges for dev (0+) and test (100000+).** Pairing removes world-to-world variance from width comparisons; disjoint seeds stop test worlds leaking into prompt development.
+- **Ladder offsets from the snap point: −12, −6, −3, −1, 0, +1, +3, +8; points with k < 1 are dropped.** These are dense near the snap point, where over-claiming is predicted to peak, and reach +8 to measure snap lag. To be revisited after the pilot's cost numbers.
+- **Exact account counts by dynamic programming over suspects, independent of the CNF.** Cross-checked against blocking-clause enumeration in tests. Counts range from about 10^13 with no reports down to single digits.
+- **Certainty sheet statements are atoms "P was in R at step t", sampled 4/4/4 across true classes.**
+  - Atoms in the incident cell are excluded; the verdict covers them.
+  - Atoms a report states verbatim are used only when a class runs short. When a class has fewer than 4 atoms, the largest class fills the gap and the actual mix is recorded per item.
+- **Formal rendering resolves each description to the suspects it fits** (e.g. `at(Una, pantry, 5) OR at(Sanne, pantry, 5)`). This is the version that removes "reading", which is what the formal-rendering prediction is about.
+  - The case header (rooms, doors, suspects, rules, incident) is identical across renderings, so only the statements change.
+- **One prompt per ladder point asks all three tasks (verdict, certainty sheet, account), in that order.** One reasoning pass covers all three, which matters for the budget.
+  - Risk noted: building an account may anchor the verdict. The account is asked last.
+- **Over-claiming includes naming the true culprit before the snap point.** A lucky guess is still a claim the evidence does not support.
+- **The translator ceiling parses the rendered prompt text, not generator objects, with a parser that does not import the renderer or the clause compiler.** This makes it an end-to-end check that the text is unambiguous and the ground truth is right.
+  - Result on dev: 1434/1434 items fully correct.
+- **Repo location: C:\Users\flexadmin\Downloads\stitching (moved there at the owner's request).** The first scratch folder's path was too long for pip on Windows; the venv lives in-repo as .venv.
+- **Generated case files (data/) are not committed; they rebuild deterministically from seeds.**
+- **Literature checked first (docs/related.md): no overlap with the four intended contributions.** Per the brief, the project proceeds.
+- **Subject models, from the API skill's model table (to be confirmed against the live model list once a key is available):**
+  - top = `claude-fable-5-2` ($8 / $40 per M tokens);
+  - smallest = `claude-haiku-5-5` ($0.10 / $0.50);
+  - `claude-opus-5-5` ($4 / $20) is the fallback "top" if Fable does not fit the cap.
+
+## 2026-11-14 — session 1, continued (API harness)
+
+- **Top model is `claude-opus-5-5`, not `claude-fable-5-2` (the owner's choice).** Fable's price ($8/$40) would leave too little of the $100 for Stages 2–3; this supersedes the subject-model entry above.
+- **Effort fixed at `medium` for both models.** It is the default for Haiku 5.5 and Opus 5.5, so the results describe the models as most users run them. The Stage 1 sensitivity check uses `high`.
+- **Answers use structured outputs (a JSON schema with name and room enums).** This removes formatting slips as a confound, so a parse failure can only mean truncation or refusal. Accounts are still checked for length and legality by the solver.
+- **Calls are streamed, with `max_tokens` 32000.** Thinking counts toward `max_tokens`, and the SDK refuses long non-streamed calls.
+- **The cost ledger reserves each call's worst case (generous input estimate plus `max_tokens`, at full price) before sending it.**
+  - The actual cost then replaces the reservation.
+  - A call that could break the $10 pilot cap or the $100 project cap is refused before it is sent, even with eight calls in flight.
+  - A failure that may have been billed is booked at its worst case.
+  - One process holds the ledger at a time (lock file).
+- **The API key is read from the process environment or, on Windows, from the user-level environment that `setx` writes.**
+  - It is passed straight to the client and never printed, logged or stored.
+  - The base URL is pinned to api.anthropic.com, so no proxy setting can redirect calls.
+- **No prompt caching for now.** Prompts are 1–2.5K tokens and output (mostly thinking) dominates cost. The Batch API (50% off everything) is the lever for the main runs.
+- **Prices are pinned in `stitch/llm.py` from the API skill's model table** (read 2026-11-14), so every logged cost can be recomputed from the logged tokens.
+- **Model answers are committed (`runs/<run>/answers.jsonl`, `scores.jsonl`); dry runs (`runs/dryrun/`) are not.** Answers are small, and re-scoring them must not require new calls.
+- **CIs come from a cluster bootstrap over worlds**, with a world's three widths in one cluster. The items within a world share the same hidden events, so they are not independent.
+- **Predictions written to PLAN.md before any model call.**

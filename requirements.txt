@@ -1,0 +1,3 @@
+python-sat==1.9.dev22
+anthropic==2.8.0
+pytest==9.2.0

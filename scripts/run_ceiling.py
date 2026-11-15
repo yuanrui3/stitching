@@ -1,0 +1,34 @@
+"""Translator ceiling over every item of a split. Must score 100% on every measure.
+
+    python scripts/run_ceiling.py --split dev
+"""
+import argparse
+import json
+import pathlib
+import sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+from stitch.ceiling import ceiling_answer  # noqa: E402
+from stitch.items import iter_items  # noqa: E402
+from stitch.score import score_answer  # noqa: E402
+
+ap = argparse.ArgumentParser()
+ap.add_argument("--split", choices=["dev", "test"], required=True)
+args = ap.parse_args()
+
+n = bad = 0
+for path in sorted((pathlib.Path("data/stage1") / args.split).glob("*.json")):
+    cj = json.loads(path.read_text())
+    for it in iter_items(cj):
+        ans = ceiling_answer(it["prompt"])
+        sc = score_answer(it["_case"], it["k"], it["snap"], it["_culprit"], it["_statements"],
+                          it["_cons"], ans)
+        ok = (sc["verdict_correct"] and sc["sheet_correct"] == sc["sheet_n"]
+              and sc["account_valid"])
+        n += 1
+        if not ok:
+            bad += 1
+            print("FAIL", it["item_id"], {k: v for k, v in sc.items() if k != "sheet_pairs"},
+                  sc["sheet_pairs"])
+print(f"translator ceiling: {n - bad}/{n} items fully correct ({100 * (n - bad) / max(n, 1):.1f}%)")
+sys.exit(1 if bad else 0)

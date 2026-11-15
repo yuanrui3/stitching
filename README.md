@@ -1,0 +1,58 @@
+# Stitching (拼图)
+
+A benchmark for one skill: recovering what happened from many small, partly
+anonymised fragments, and knowing how much of it is actually settled.
+
+A small world is hidden. The reader sees only witness fragments; a description
+that fits w suspects is a w-literal clause. A SAT solver gives exact ground
+truth for every prefix of the fragment list:
+
+- whether the fragments are consistent;
+- how many accounts remain;
+- which statements are certain, impossible or open;
+- the **snap point**: the first prefix at which the culprit is unique.
+
+Status: Stage 1 generator, solver ground truth and translator ceiling are done.
+The API pilot (Gate 1) is next. See `LOG.md` for decisions and
+`docs/related.md` for related work.
+
+## Layout
+
+```
+stitch/world.py      hidden worlds (5 suspects, 5 rooms, 5 steps)
+stitch/fragments.py  fragment types, compilation to clauses, true-fragment pools
+stitch/sat.py        CNF encoding, incremental SAT ground truth, snap point
+stitch/count.py      exact account counting (DP over suspects), independent of the CNF
+stitch/render.py     plain and formal renderings
+stitch/tasks.py      certainty-sheet sampling, prompt text, answer schema
+stitch/parse.py      parser for rendered prompts (translator ceiling)
+stitch/ceiling.py    translator ceiling: parse -> solve -> answer
+stitch/score.py      mechanical scoring
+stitch/llm.py        model calls, cost ledger, spending caps
+stitch/stats.py      cluster bootstrap over worlds, snap lag
+scripts/             one command per artefact
+runs/                model answers, scores, summaries; calls.jsonl is the cost ledger
+docs/casefiles/      readable case files with solver answers
+```
+
+## Commands
+
+```
+python -m venv .venv && .venv\Scripts\pip install -r requirements.txt
+.venv\Scripts\python -m pytest -q tests
+.venv\Scripts\python scripts/build_stage1.py --split dev --n 30
+.venv\Scripts\python scripts/run_ceiling.py --split dev
+.venv\Scripts\python scripts/show_case.py data/stage1/dev/s1-dev-000002-w2.json
+
+# model runs (need ANTHROPIC_API_KEY in the environment; every call goes to runs/calls.jsonl)
+.venv\Scripts\python scripts/check_models.py
+.venv\Scripts\python scripts/run_models.py --run pilot-haiku --phase pilot --model claude-haiku-5-5 --split dev --seeds 0-9
+.venv\Scripts\python scripts/run_models.py --run pilot-opus-probe --phase pilot --model claude-opus-5-5 --split dev --seeds 0 --styles plain --offsets -3,0,3,8
+.venv\Scripts\python scripts/summarize_run.py --run pilot-haiku
+# same pipeline with a fake client (no key, no spend): add --dry-run to run_models and summarize_run
+```
+
+Spending caps ($10 pilot, $100 project) are enforced in `stitch/llm.py` before each call.
+Predictions are fixed in `PLAN.md`.
+
+Synthetic worlds only. CPU only. API keys are read from the environment and never written to disk.

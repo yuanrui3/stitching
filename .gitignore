@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+# generated case files are rebuilt deterministically by scripts/build_stage1.py
+data/
+# raw API responses can be large; the per-call ledger runs/calls.jsonl is kept
+runs/raw/
+.env
+runs/dryrun/
+runs/*.lock
