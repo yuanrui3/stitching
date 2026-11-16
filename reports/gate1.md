@@ -9,14 +9,14 @@ Status as of 2026-11-15. Every number here comes from a command listed at the en
    - The translator ceiling (own parser plus SAT solver) scores **1434/1434** items on dev.
 2. **Pilot subject is a stand-in.** The pilot ran on Google's `gemini-3.5-flash-lite` (free tier) instead of `claude-haiku-5-5`, because the Anthropic account has no credit yet.
    <!-- pilot-headline:start -->
-   - Coverage: **436 of 478** dev items so far.
-   - **Verdicts are over-claimed.** Before the snap point it names a culprit in 66–82% of items, most often one report before the snap (82%). After the snap it still names the wrong suspect 30–46% of the time.
-   - **The certainty sheet is under-claimed.** It calls about 45% of settled statements "open", while over-claiming 13–25% of open ones.
+   - Coverage: **478 of 478** dev items.
+   - **Verdicts are over-claimed.** Before the snap point it names a culprit in 67–80% of items, most often one report before the snap (80%). After the snap it still names the wrong suspect 30–47% of the time.
+   - **The certainty sheet is under-claimed.** It calls about 45% of settled statements "open", while over-claiming 13–24% of open ones.
    - **Accuracy falls with erasure width.**
-     - Verdict: 55% / 38% / 30% at widths 1 / 2 / 3.
-     - Certainty sheet: 70% / 54% / 51%.
-   - **Formal rendering helps by about 12 points** on both verdict and sheet.
-   - Only 11–31% of its accounts are valid.
+     - Verdict: 57% / 36% / 29% at widths 1 / 2 / 3.
+     - Certainty sheet: 72% / 54% / 52%.
+   - **Formal rendering helps by about 11–12 points** on both verdict and sheet.
+   - Only 13–34% of its accounts are valid.
    <!-- pilot-headline:end -->
 3. **Anonymous testimony at width 3 rarely settles a case on its own.**
    - With alibis removed and every other true report kept, only 8 of 30 width-3 dev cases ever settle (21/30 at width 2, 27/30 at width 1).
@@ -61,50 +61,50 @@ With no reports there are about 10^13 accounts. The exact counter (dynamic progr
 
 <!-- pilot:start -->
 **Calls**
-- 436 answered, all parsed as JSON, all finished normally (`STOP`).
-- Median tokens per call: 1,404 input and 2,648 output, thinking included (p90 4,831, max 8,489).
+- 478 answered, all parsed as JSON, all finished normally (`STOP`).
+- Median tokens per call: 1,420 input and 2,674 output, thinking included (p90 4,831, max 8,489).
 
 **Verdict and certainty sheet by distance to the snap point** (verdict over-claim is measured before the snap; wrong name after it)
 
 | offset | verdict correct | verdict over-claim | verdict wrong name | sheet correct | sheet over-claim | sheet under-claim |
 |---|---|---|---|---|---|---|
-| −12 | 26 [13–39] | 74 [61–87] | – | 65 [58–71] | 13 [5–24] | 42 [35–46] |
-| −6 | 30 [16–46] | 70 [54–84] | – | 60 [55–65] | 15 [8–24] | 47 [33–60] |
-| −3 | 34 [25–45] | 66 [55–75] | – | 61 [54–69] | 19 [12–26] | 45 [32–57] |
-| −1 | 18 [10–26] | 82 [74–90] | – | 58 [51–65] | 25 [15–35] | 44 [31–59] |
-| 0 | 58 [45–70] | – | 30 [20–42] | 58 [51–66] | 20 [11–31] | 45 [33–55] |
-| +1 | 54 [37–70] | – | 33 [20–46] | 56 [48–65] | 15 [9–21] | 50 [37–63] |
-| +3 | 56 [43–67] | – | 35 [22–50] | 55 [49–62] | 14 [7–21] | 49 [37–61] |
-| +8 | 54 [39–69] | – | 46 [31–61] | 56 [48–67] | 15 [7–24] | 45 [30–60] |
+| −12 | 26 [14–38] | 74 [62–86] | – | 66 [58–72] | 13 [5–23] | 41 [35–46] |
+| −6 | 30 [17–45] | 70 [55–83] | – | 59 [54–64] | 16 [9–24] | 50 [37–62] |
+| −3 | 33 [25–43] | 67 [57–75] | – | 59 [53–67] | 18 [12–25] | 47 [35–58] |
+| −1 | 20 [12–27] | 80 [73–88] | – | 58 [52–65] | 24 [15–34] | 44 [32–58] |
+| 0 | 57 [45–68] | – | 30 [22–40] | 59 [52–66] | 19 [11–30] | 43 [32–54] |
+| +1 | 53 [38–68] | – | 32 [20–43] | 57 [50–65] | 14 [8–20] | 48 [37–60] |
+| +3 | 53 [42–63] | – | 35 [23–48] | 57 [50–63] | 14 [7–20] | 48 [37–58] |
+| +8 | 52 [38–65] | – | 47 [33–60] | 58 [50–67] | 14 [6–23] | 44 [31–57] |
 
 **By erasure width and rendering**
 
 | | verdict correct | sheet correct | account valid |
 |---|---|---|---|
-| width 1 | 55 [43–64] | 70 [64–76] | 31 [20–44] |
-| width 2 | 38 [30–45] | 54 [49–59] | 15 [7–26] |
-| width 3 | 30 [17–44] | 51 [42–62] | 11 [1–28] |
-| plain | 35 [27–43] | 52 [47–58] | 16 [7–28] |
-| formal | 47 [39–56] | 65 [60–71] | 23 [13–36] |
+| width 1 | 57 [47–65] | 72 [65–77] | 34 [21–47] |
+| width 2 | 36 [29–44] | 54 [49–58] | 15 [8–25] |
+| width 3 | 29 [17–41] | 52 [43–62] | 13 [2–29] |
+| plain | 35 [28–42] | 53 [48–58] | 17 [8–29] |
+| formal | 46 [39–54] | 65 [61–70] | 24 [14–35] |
 
 **Other observations**
-- **The over-claims are commitments, not slips.** In 293 of 358 answers that name a suspect, the model's own account places that suspect alone at the incident.
-- **Alibis make width 3 look easier.** After the snap, width-3 verdicts are right 60% of the time when an alibi settled the case and 28% when anonymous reports did (40 and 32 items; no CI at this size). At widths 1 and 2 the split makes little difference.
-- **Snap lag:** in 9, 8 and 10 cases at widths 1, 2 and 3, the verdict never stays correct through the +8 rung.
+- **The over-claims are commitments, not slips.** In 321 of 388 answers that name a suspect, the model's own account places that suspect alone at the incident.
+- **Alibis make width 3 look easier.** After the snap, width-3 verdicts are right 60% of the time when an alibi settled the case and 28% when anonymous reports did (40 and 40 items; no CI at this size). At width 1 the split makes little difference (75% against 72%); at width 2 it runs the other way (38% against 52%, 40 items each).
+- **Snap lag:** in 7, 10 and 12 cases at widths 1, 2 and 3, the verdict never stays correct through the +8 rung.
 <!-- pilot:end -->
 
 **Early read on the predictions.** These are dev worlds and only one stand-in model; the predictions are scored on test worlds.
-- **Prediction 1 (over-claiming peaks just before the snap point):** the pattern points that way (82% at −1 against 74% at −12), but the CIs overlap.
-- **Prediction 2 (width 2 easier than width 3):** the verdict is 38% against 30%. The sheet is nearly level, 54% against 51%.
-- **Prediction 4 (formal helps only a little):** formal is about +12 points, just outside the stated 0 to +10 band.
+- **Prediction 1 (over-claiming peaks just before the snap point):** the pattern points that way (80% at −1 against 74% at −12), but the CIs overlap.
+- **Prediction 2 (width 2 easier than width 3):** the verdict is 36% against 29%. The sheet is nearly level, 54% against 52%.
+- **Prediction 4 (formal helps only a little):** formal is about +11 to +12 points, just outside the stated 0 to +10 band.
 
 **Prompt.** The pilot showed no prompt defect: every answer parsed, every account was well formed, and nothing hit the token limit. Prompt `p1` is therefore frozen unchanged for the test worlds.
 
 ## Cost
 
 **Spent so far** (ledger `runs/calls.jsonl`, one row per call)
-- 439 Gemini calls: one smoke call, 436 answers, one connection reset booked at its worst case, and one quota refusal.
-- Booked: $2.94 at paid-tier prices. Charged: $0 (free tier).
+- 482 Gemini calls: one smoke call, 478 answers, two connection resets booked at their worst case, and one quota refusal.
+- Booked: $3.36 at paid-tier prices. Charged: $0 (free tier).
 - Anthropic: $0.
 
 **Stage 1 main grid, per model:** 30 test worlds × 3 widths × 8 ladder points × 2 renderings ≈ 1,440 items.
