@@ -43,6 +43,7 @@ class Case:
     public: frozenset[int]
     T: int
     incident: tuple[int, int]  # (room, step)
+    setting: str = "house"     # "house" (Stage 1) or "street" (Stage 2): wording only
 
     @property
     def S(self) -> int:
@@ -58,12 +59,17 @@ class Case:
     def fits(self, desc: Desc) -> list[int]:
         return [s for s in range(self.S) if all(self.attr(s)[k] == v for k, v in desc)]
 
+    @property
+    def attr_keys(self) -> tuple[str, ...]:
+        """Attribute names in display order (Stage 1: height, coat, hat; Stage 2 adds more)."""
+        return tuple(k for k, _ in self.attrs[0]) if self.attrs else ATTR_KEYS
+
     def descriptions(self, s: int, width: int) -> list[Desc]:
         """All non-empty partial descriptions of suspect s that fit exactly `width` suspects."""
         a = self.attr(s)
         out = []
-        for n in range(1, len(ATTR_KEYS) + 1):
-            for keys in itertools.combinations(ATTR_KEYS, n):
+        for n in range(1, len(self.attr_keys) + 1):
+            for keys in itertools.combinations(self.attr_keys, n):
                 d = tuple((k, a[k]) for k in keys)
                 if len(self.fits(d)) == width:
                     out.append(d)
@@ -84,6 +90,7 @@ class Case:
             "public": sorted(self.public),
             "T": self.T,
             "incident": list(self.incident),
+            **({"setting": self.setting} if self.setting != "house" else {}),
         }
 
     @staticmethod
@@ -95,12 +102,13 @@ class Case:
             adj[b].add(a)
         return Case(
             names=tuple(d["names"]),
-            attrs=tuple(tuple((k, a[k]) for k in ATTR_KEYS) for a in d["attrs"]),
+            attrs=tuple(tuple(a.items()) for a in d["attrs"]),
             rooms=tuple(d["rooms"]),
             adj=tuple(frozenset(x) for x in adj),
             public=frozenset(d["public"]),
             T=d["T"],
             incident=tuple(d["incident"]),
+            setting=d.get("setting", "house"),
         )
 
 

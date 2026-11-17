@@ -78,10 +78,17 @@ Reply with only a JSON object in exactly this shape, with no other text:
 {{"culprit": "<suspect name or undetermined>", "statements": {{"S1": "<certain|impossible|open>", ...}}, "account": {{"<suspect name>": ["<room at step 1>", ..., "<room at step {T}>"], ...}}}}"""
 
 
+TASK_TEXT_STREET = (TASK_TEXT.replace("(one room for every suspect", "(one place for every suspect")
+                    .replace("the room at each step", "the place at each step")
+                    .replace("<room at step", "<place at step"))
+assert TASK_TEXT_STREET.count("place") == 4
+
+
 def build_prompt(case: Case, frags: list[Fragment], statements, style: str) -> str:
     lines = "\n".join(f"S{i}. {render_statement(case, a, style)}"
                       for i, (a, _) in enumerate(statements, 1))
-    return render_case(case, frags, style) + "\n\n" + TASK_TEXT.format(statements=lines, T=case.T)
+    task = TASK_TEXT if case.setting == "house" else TASK_TEXT_STREET
+    return render_case(case, frags, style) + "\n\n" + task.format(statements=lines, T=case.T)
 
 
 SYSTEM_PROMPT = ("You are a careful analyst reconstructing events from partial witness reports. "

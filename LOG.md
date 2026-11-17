@@ -106,3 +106,25 @@ One line of reasoning per decision. Newest at the bottom.
   - Dev results with `solver2`: Gemini 54/54 used the tool, 51/54 fully right, all 3 errors with an inexact translation. Haiku 13 items, all fully right (the rest hit the credit limit).
 - **Anthropic credit ran out at 2026-11-17 21:35 UTC, with $4.45 booked on Claude calls.** 41 Haiku `solver2` dev calls were refused with "credit balance is too low". They are booked at $0 (not billed) and will rerun when credit is added.
 - **With-solver arm on test worlds, sized to the budget:** Haiku and Gemini on 10 test worlds × 3 widths × 4 ladder points (−3, −1, 0, +1) × 2 renderings = 240 items each. Opus is sized from a 12-item dev probe first, because its multi-turn calls cost far more.
+- **Claude runs on hold until the owner's $200 of API credit renews (owner, 2026-11-17).** No other paid route is used. Meanwhile only free work goes ahead: Gemini on the free tier, CPU-only building of Stages 2 and 3, and the Stage 2–3 cost projection. No model sees Stage 2 or 3 items before Gate 2 approval.
+- **Stage 2 (street) design, built while Claude runs are on hold.**
+  - **World:** 30 suspects, 12 places, 20 steps, as in the brief. People are told apart by five features: height, coat (4 colours), hat, hair (3) and bag. That gives 96 looks; everyone looks different, and everyone has partial descriptions fitting exactly 1, 2 and 3 people. The incident falls in the middle half of the day.
+  - **Size dial (100 / 300 / 1,000 / 3,000 reports): the case settles exactly at report N.**
+    - Find a minimal set of true clauses that settles the culprit, and pick one member to come last (the same one at every size).
+    - Fill to N − 1 with true clauses that do not settle the case, then put that member last.
+    - Each size is asked at N − 1 (not yet settled) and at N (just settled), so only the amount of reading changes with size.
+  - **Width 1 has only about 970 distinct true facts per world,** so at 1,000 and 3,000 reports the rest are repeat reports: the same fact from another witness, reworded.
+  - **Street wording:** places and paths, "at the". In formal style an absence is written `NOT at(anyone, R, t)`, so it is not a list of 30 negated facts.
+  - **Stage 1 is unchanged.** A fingerprint of all 2,866 Stage 1 prompts and schemas is identical before and after, and both Stage 1 ceilings are still 100%.
+- **Stage 2 prompt size, in Claude tokens** (estimated from a characters-to-tokens fit on Stage 1 calls; Haiku and Opus count the same tokens on the same items):
+
+  | reports | plain | formal |
+  |---|---|---|
+  | 100 | about 9K | about 11K |
+  | 300 | about 16K | about 18K |
+  | 1,000 | about 39K | about 45K |
+  | 3,000 | about 108K | about 122K |
+
+  The 3,000-report items cross Haiku 5.5's 100K long-prompt price tier.
+- **Gemini Stage 1 grid, day 1:** 222 of 1,432 items, then the free daily quota. It resumes when rerun after the 08:00 UTC reset.
+- **Process note:** a `git stash` was briefly run while the Gemini run was writing to the ledger. The ledger was checked afterwards: no rows were lost (107 rows, 106 answers plus one in flight). Stash is not used while any run is active.

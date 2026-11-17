@@ -24,7 +24,7 @@ def _section(text: str, start: str, end: str | None) -> str:
 
 
 def parse_header(text: str) -> Case:
-    rooms = [r.strip() for r in re.search(r"^Rooms: (.*)\.$", text, re.M).group(1).split(",")]
+    rooms = [r.strip() for r in re.search(r"^(?:Rooms|Places): (.*)\.$", text, re.M).group(1).split(",")]
     rix = {r: i for i, r in enumerate(rooms)}
     adj = [set() for _ in rooms]
     for a, b in re.findall(r"^- (\w+) <-> (\w+)$", text, re.M):
@@ -32,17 +32,25 @@ def parse_header(text: str) -> Case:
         adj[rix[b]].add(rix[a])
     T = int(re.search(r"Time runs in steps 1 to (\d+)\.", text).group(1))
     names, attrs = [], []
-    for name, h, c, hat in re.findall(r"^- (\w+): (tall|short), (\w+) coat, (wears a hat|no hat)$",
-                                      text, re.M):
+    for name, h, c, hat, hair, bag in re.findall(
+            r"^- (\w+): (tall|short), (\w+) coat, (wears a hat|no hat)"
+            r"(?:, (\w+) hair)?(?:, (carries a bag|no bag))?$", text, re.M):
         names.append(name)
-        attrs.append((("height", h), ("coat", c), ("hat", "yes" if hat == "wears a hat" else "no")))
-    m = re.search(r"The incident happened in the (\w+) at step (\d+)\.", text)
+        a = [("height", h), ("coat", c), ("hat", "yes" if hat == "wears a hat" else "no")]
+        if hair:
+            a.append(("hair", hair))
+        if bag:
+            a.append(("bag", "yes" if bag == "carries a bag" else "no"))
+        attrs.append(tuple(a))
+    m = re.search(r"The incident happened (?:in|at) the (\w+) at step (\d+)\.", text)
     incident = (rix[m.group(1)], int(m.group(2)) - 1)
+    setting = "street" if text.startswith("THE STREET") else "house"
     return Case(tuple(names), tuple(attrs), tuple(rooms), tuple(frozenset(a) for a in adj),
-                frozenset(), T, incident)
+                frozenset(), T, incident, setting)
 
 
-_DESC = re.compile(r"^someone(?: (tall|short))?(?: in a (\w+) coat)?(?: (wearing a hat|without a hat))?$")
+_DESC = re.compile(r"^someone(?: (tall|short))?(?: with (\w+) hair)?(?: in a (\w+) coat)?"
+                   r"(?: (wearing a hat|without a hat))?(?: (carrying a bag|without a bag))?$")
 
 
 def _fits(case: Case, desc_text: str) -> list[int]:
@@ -53,9 +61,13 @@ def _fits(case: Case, desc_text: str) -> list[int]:
     if m.group(1):
         want["height"] = m.group(1)
     if m.group(2):
-        want["coat"] = m.group(2)
+        want["hair"] = m.group(2)
     if m.group(3):
-        want["hat"] = "yes" if m.group(3) == "wearing a hat" else "no"
+        want["coat"] = m.group(3)
+    if m.group(4):
+        want["hat"] = "yes" if m.group(4) == "wearing a hat" else "no"
+    if m.group(5):
+        want["bag"] = "yes" if m.group(5) == "carrying a bag" else "no"
     out = []
     for s in range(case.S):
         a = dict(case.attrs[s])
@@ -67,7 +79,7 @@ def _fits(case: Case, desc_text: str) -> list[int]:
 def parse_plain_report(case: Case, line: str):
     rix = {r: i for i, r in enumerate(case.rooms)}
     nix = {n: i for i, n in enumerate(case.names)}
-    m = re.match(r"^At step (\d+), (someone.*?) was in the (\w+)\.$", line)
+    m = re.match(r"^At step (\d+), (someone.*?) was (?:in|at) the (\w+)\.$", line)
     if m:
         t, r = int(m.group(1)) - 1, rix[m.group(3)]
         return [tuple((s, ((r, t, True),)) for s in _fits(case, m.group(2)))]
@@ -78,11 +90,11 @@ def parse_plain_report(case: Case, line: str):
             raise ParseError(line)
         r1, r2 = rix[m.group(4)], rix[m.group(5)]
         return [tuple((s, ((r1, t, True), (r2, t + 1, True))) for s in _fits(case, m.group(3)))]
-    m = re.match(r"^Nobody was in the (\w+) at step (\d+)\.$", line)
+    m = re.match(r"^Nobody was (?:in|at) the (\w+) at step (\d+)\.$", line)
     if m:
         r, t = rix[m.group(1)], int(m.group(2)) - 1
         return [((s, ((r, t, False),)),) for s in range(case.S)]
-    m = re.match(r"^(\w+) was in the (\w+) at step (\d+)\.$", line)
+    m = re.match(r"^(\w+) was (?:in|at) the (\w+) at step (\d+)\.$", line)
     if m:
         return [((nix[m.group(1)], ((rix[m.group(2)], int(m.group(3)) - 1, True),)),)]
     raise ParseError(f"unparsed report: {line!r}")
@@ -94,6 +106,11 @@ _ATOM = re.compile(r"^(NOT )?at\((\w+), (\w+), (\d+)\)$")
 def parse_formal_report(case: Case, line: str):
     rix = {r: i for i, r in enumerate(case.rooms)}
     nix = {n: i for i, n in enumerate(case.names)}
+
+    m = re.match(r"^NOT at\(anyone, (\w+), (\d+)\)$", line.strip())
+    if m:
+        r, t = rix[m.group(1)], int(m.group(2)) - 1
+        return [((s, ((r, t, False),)),) for s in range(case.S)]
 
     def lit(tok):
         m = _ATOM.match(tok.strip())
@@ -141,6 +158,6 @@ def parse_prompt(text: str):
             m = _ATOM.match(body)
             atoms.append((nix[m.group(2)], rix[m.group(3)], int(m.group(4)) - 1))
         else:
-            m = re.match(r"^(\w+) was in the (\w+) at step (\d+)\.$", body)
+            m = re.match(r"^(\w+) was (?:in|at) the (\w+) at step (\d+)\.$", body)
             atoms.append((nix[m.group(1)], rix[m.group(2)], int(m.group(3)) - 1))
     return case, cons, atoms, style

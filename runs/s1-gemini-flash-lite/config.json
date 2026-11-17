@@ -1,0 +1,19 @@
+{
+  "run": "s1-gemini-flash-lite",
+  "phase": "stage1",
+  "arm": "alone",
+  "model": "gemini-3.5-flash-lite",
+  "effort": "medium",
+  "split": "test",
+  "seeds": "100000-100029",
+  "widths": "1,2,3",
+  "styles": "plain,formal",
+  "offsets": null,
+  "max_tokens": 32000,
+  "prompt_version": "p1",
+  "structured_output": true,
+  "mode": "sync",
+  "dry_run": false,
+  "sdk": "2.8.0",
+  "git_commit": "bb2f83779fd47d90fb6cd482a894fceb6af6c2a3"
+}
