@@ -128,3 +128,6 @@ One line of reasoning per decision. Newest at the bottom.
   The 3,000-report items cross Haiku 5.5's 100K long-prompt price tier.
 - **Gemini Stage 1 grid, day 1:** 222 of 1,432 items, then the free daily quota. It resumes when rerun after the 08:00 UTC reset.
 - **Process note:** a `git stash` was briefly run while the Gemini run was writing to the ledger. The ledger was checked afterwards: no rows were lost (107 rows, 106 answers plus one in flight). Stash is not used while any run is active.
+- **Stage 2 dev set built: 10 worlds × 3 widths** (`scripts/build_stage2.py --split dev --n 10`, about 27 minutes of CPU).
+  - Minimal settling sets have 29–64 clauses, except one width-3 case where 4 suffice.
+  - The translator ceiling scores **480/480** Stage 2 dev items (`scripts/run_ceiling.py --split dev --stage 2`).

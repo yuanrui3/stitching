@@ -1,6 +1,6 @@
 """Translator ceiling over every item of a split. Must score 100% on every measure.
 
-    python scripts/run_ceiling.py --split dev
+    python scripts/run_ceiling.py --split dev [--stage 2]
 """
 import argparse
 import json
@@ -11,15 +11,18 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from stitch.ceiling import ceiling_answer  # noqa: E402
 from stitch.items import iter_items  # noqa: E402
 from stitch.score import score_answer  # noqa: E402
+from stitch.street import iter_items2  # noqa: E402
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--split", choices=["dev", "test"], required=True)
+ap.add_argument("--stage", type=int, choices=[1, 2], default=1)
 args = ap.parse_args()
 
 n = bad = 0
-for path in sorted((pathlib.Path("data/stage1") / args.split).glob("*.json")):
+items_of = iter_items if args.stage == 1 else iter_items2
+for path in sorted((pathlib.Path(f"data/stage{args.stage}") / args.split).glob("*.json")):
     cj = json.loads(path.read_text())
-    for it in iter_items(cj):
+    for it in items_of(cj):
         ans = ceiling_answer(it["prompt"])
         sc = score_answer(it["_case"], it["k"], it["snap"], it["_culprit"], it["_statements"],
                           it["_cons"], ans)
