@@ -1,0 +1,18 @@
+{
+  "run": "pilot-haiku",
+  "phase": "pilot",
+  "arm": "alone",
+  "model": "claude-haiku-5-5",
+  "effort": "medium",
+  "split": "dev",
+  "seeds": "0-9",
+  "widths": "1,2,3",
+  "styles": "plain,formal",
+  "offsets": null,
+  "max_tokens": 32000,
+  "prompt_version": "p1",
+  "structured_output": true,
+  "dry_run": false,
+  "sdk": "2.8.0",
+  "git_commit": "b2d9c9ad213f55e9fe1ba11557f0977c6fc202d4"
+}

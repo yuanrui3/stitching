@@ -26,6 +26,7 @@ for role, mid in PINNED.items():
         bad = True
         continue
     caps = m.capabilities
+    caps = caps.model_dump() if hasattr(caps, "model_dump") else caps   # SDK returns a model, not a dict
     info = {"id": m.id, "display_name": m.display_name, "max_input_tokens": m.max_input_tokens,
             "max_tokens": m.max_tokens,
             "structured_outputs": caps["structured_outputs"]["supported"],

@@ -12,8 +12,8 @@ truth for every prefix of the fragment list:
 - which statements are certain, impossible or open;
 - the **snap point**: the first prefix at which the culprit is unique.
 
-Status: Stage 1 generator, solver ground truth and translator ceiling are done.
-The API pilot (Gate 1) is next. See `LOG.md` for decisions and
+Status: Gate 1 is done (generator, solver ground truth, translator ceiling, pilots on
+Claude Haiku 5.5, Gemini Flash-Lite and a 12-item Opus probe); see `reports/gate1.md`. See `LOG.md` for decisions and
 `docs/related.md` for related work.
 
 ## Layout

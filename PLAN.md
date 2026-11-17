@@ -16,7 +16,7 @@ and will be scored as stated, whatever the results.
 
 ## Pilot (Gate 1)
 
-*Amended 2026-11-15, logistics only, predictions unchanged.* The Anthropic account has no credit yet. The pilot below therefore runs first on `gemini-3.5-flash-lite` (free tier), with the same items. The Haiku pilot and Opus probe follow once there is credit.
+*Amended 2026-11-15, logistics only, predictions unchanged.* The Anthropic account has no credit yet. The pilot below therefore runs first on `gemini-3.5-flash-lite` (free tier), with the same items. The Haiku pilot and Opus probe follow once there is credit. *Update 2026-11-17:* both ran, on the items below; results are in `reports/gate1.md`.
 
 - **Haiku pilot:** `claude-haiku-5-5`, arm "alone", dev worlds 0–9 × widths 1–3 × all 8 ladder points × both renderings, which is ≤ 480 calls. Its purposes:
   - check parse and truncation rates;

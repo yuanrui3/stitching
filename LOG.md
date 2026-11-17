@@ -81,3 +81,11 @@ One line of reasoning per decision. Newest at the bottom.
   - the culprit is ever settled in 27/30 cases at width 1, 21/30 at width 2 and only 8/30 at width 3;
   - most width-3 cases would therefore have no snap point and no ladder.
   - Instead, width effects are reported split by what settled the case (alibi vs anonymous reports), as PLAN.md already commits to. Anonymous width-3 testimony rarely suffices on its own; this is a finding to report, not a defect to engineer away.
+- **`scripts/check_models.py` fixed.** The SDK returns a model's capabilities as an object, not a dict, so the script now converts it first. Both pinned ids are live, with structured outputs, adaptive thinking and effort `medium`/`high` (2026-11-17, `runs/models.json`).
+- **The `thinking` field is left out on both Claude models.** Per the API docs, both then think adaptively (Opus 5.5 cannot turn it off), which matches Gemini's thinking level `medium`.
+- **The Opus probe ran with 4 workers, not 8.** The ledger reserves each Opus call's worst case (about $0.65 at `max_tokens` 32000), and 8 in flight would have neared the $10 pilot cap.
+- **The Haiku pilot nearly solves Stage 1** (99–100% verdicts, 5,704/5,736 sheet statements, 469/478 valid accounts), and Opus got all 12 probe items right.
+  - Checks against a scoring fault: the same scorer gives Gemini 29–57%, Haiku's "open" count (1,637) matches the truth (1,644), and the prompt holds no solver output.
+  - Stage 1 at the brief's size will not separate the Claude models. This is put to the owner at Gate 1 rather than fixed by changing the brief's Stage 1 spec.
+- **Cost projection rebuilt from measured tokens.** Opus uses about 900 output tokens per item (Haiku about 4,700), so an Opus call costs about $0.034 and the Stage 1 Opus grid about $25 at Batch prices, not $48–150.
+- **Prompt `p1` stays frozen.** Neither pilot found a defect: every answer from both models parsed, every account was well formed, and the longest answer used 26,272 of 32,000 tokens.
