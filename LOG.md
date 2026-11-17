@@ -89,3 +89,9 @@ One line of reasoning per decision. Newest at the bottom.
   - Stage 1 at the brief's size will not separate the Claude models. This is put to the owner at Gate 1 rather than fixed by changing the brief's Stage 1 spec.
 - **Cost projection rebuilt from measured tokens.** Opus uses about 900 output tokens per item (Haiku about 4,700), so an Opus call costs about $0.034 and the Stage 1 Opus grid about $25 at Batch prices, not $48–150.
 - **Prompt `p1` stays frozen.** Neither pilot found a defect: every answer from both models parsed, every account was well formed, and the longest answer used 26,272 of 32,000 tokens.
+- **Stage 1 goes ahead as the brief specifies (owner's choice at Gate 1, 2026-11-17):** all three models, the full grid, on 30 fresh test worlds (seeds 100000–100029). The translator ceiling scores 1432/1432 on them; 8 ladder points fall before the first report, so the grid holds 1,432 items, not 1,440.
+- **Claude runs use the Message Batches API (`--batch`), at half price.**
+  - Each item's worst case is reserved before its batch is created and settled per item, exactly as for synchronous calls.
+  - When the worst case of all remaining items would break a cap, they go in chunks that fit, one batch at a time. Opus's worst case (32,000 output tokens) is about $0.33 per item, so its grid goes in about six chunks.
+  - Batch ids go to `runs/<run>/batches.jsonl` as soon as they exist, so a rerun collects an unfinished batch rather than paying twice.
+  - Errored, cancelled and expired requests are booked at $0, because they are not billed.

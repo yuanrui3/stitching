@@ -5,6 +5,9 @@
 
 Writes runs/<run>/config.json, answers.jsonl and scores.jsonl; every call also goes to
 the cost ledger runs/calls.jsonl. Resumable: items already answered are skipped.
+--batch sends the items through the Message Batches API (half price, asynchronous,
+Claude models only); batch ids go to runs/<run>/batches.jsonl so a rerun collects a
+batch instead of paying for it twice.
 --dry-run uses a fake client that replies with the translator ceiling's answer: no
 network, no key, no spend (its ledger is runs/dryrun/calls.jsonl).
 """
@@ -18,6 +21,7 @@ import threading
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+from stitch import batch as batchmod  # noqa: E402
 from stitch import llm  # noqa: E402
 from stitch.items import iter_items  # noqa: E402
 from stitch.score import extract_json, score_answer  # noqa: E402
@@ -54,8 +58,12 @@ def main():
     ap.add_argument("--max-tokens", type=int, default=32000)
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--limit", type=int, default=None)
+    ap.add_argument("--batch", action="store_true", help="use the Message Batches API")
+    ap.add_argument("--poll", type=float, default=30.0, help="seconds between batch status checks")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
+    if a.batch and a.model.startswith("gemini"):
+        sys.exit("--batch is for Claude models only")
 
     base = ROOT / "runs" / ("dryrun" if a.dry_run else "")
     out = base / a.run
@@ -64,11 +72,12 @@ def main():
               "effort": a.effort, "split": a.split, "seeds": a.seeds, "widths": a.widths,
               "styles": a.styles, "offsets": a.offsets, "max_tokens": a.max_tokens,
               "prompt_version": PROMPT_VERSION, "structured_output": True,
-              "dry_run": a.dry_run}
+              "mode": "batch" if a.batch else "sync", "dry_run": a.dry_run}
     cfg_path = out / "config.json"
     if cfg_path.exists():
         old = json.loads(cfg_path.read_text())
-        diff = {k: (old.get(k), v) for k, v in config.items() if old.get(k) != v}
+        diff = {k: (old.get(k, "sync" if k == "mode" else None), v) for k, v in config.items()
+                if old.get(k, "sync" if k == "mode" else None) != v}
         if diff:
             sys.exit(f"{cfg_path} exists with a different config: {diff}")
     else:
@@ -84,15 +93,17 @@ def main():
     widths = {int(w) for w in a.widths.split(",")}
     styles = tuple(a.styles.split(","))
     offsets = {int(o) for o in a.offsets.split(",")} if a.offsets else None
-    items = []
+    items, all_items = [], []
     for seed in seed_list(a.seeds):
         for w in sorted(widths):
             p = ROOT / "data" / "stage1" / a.split / f"s1-{a.split}-{seed:06d}-w{w}.json"
             if not p.exists():
                 sys.exit(f"missing {p}: build it with scripts/build_stage1.py")
             for it in iter_items(json.loads(p.read_text()), styles):
-                if (offsets is None or it["offset"] in offsets) and it["item_id"] not in done:
-                    items.append(it)
+                if offsets is None or it["offset"] in offsets:
+                    all_items.append(it)
+                    if it["item_id"] not in done:
+                        items.append(it)
     if a.limit:
         items = items[:a.limit]
     print(f"{len(items)} items to run ({len(done)} already done)")
@@ -106,6 +117,32 @@ def main():
     print(f"spent so far: pilot ${ledger.spent()['pilot']:.4f}, project ${ledger.spent()['project']:.4f}")
 
     stop = threading.Event()
+    n_ok = n_err = 0
+
+    def record(fa, fs, it, r):
+        nonlocal n_ok
+        parsed = extract_json(r["text"])
+        sc = score_answer(it["_case"], it["k"], it["snap"], it["_culprit"], it["_statements"],
+                          it["_cons"], parsed)
+        meta = {k: it[k] for k in ("item_id", "case_id", "width", "k", "offset", "snap",
+                                   "style", "log2_accounts", "n_culprits")}
+        fa.write(json.dumps({**meta, "model": a.model, "effort": a.effort, **{
+            k: r[k] for k in ("stop_reason", "cost_usd", "input_tokens", "output_tokens",
+                              "cache_read_tokens", "model_served", "request_id", "seconds")},
+            "text": r["text"]}) + "\n")
+        fs.write(json.dumps({**meta, "run": a.run, "model": a.model, "effort": a.effort,
+                             "stop_reason": r["stop_reason"], "cost_usd": r["cost_usd"],
+                             "input_tokens": r["input_tokens"], "output_tokens": r["output_tokens"],
+                             **sc}) + "\n")
+        fa.flush()
+        fs.flush()
+        n_ok += 1
+        if n_ok % 20 == 0:
+            s = ledger.spent()
+            print(f"  {n_ok} done; pilot ${s['pilot']:.4f}, project ${s['project']:.4f}", flush=True)
+
+    def schema_for(it):
+        return answer_schema(it["_case"], len(it["_statements"]))
 
     def work(it):
         if stop.is_set():
@@ -113,8 +150,7 @@ def main():
         try:
             r = llm.call_model(client, ledger, phase=a.phase, run=a.run, item=it["item_id"],
                                model=a.model, effort=a.effort, system=SYSTEM_PROMPT,
-                               prompt=it["prompt"], schema=answer_schema(it["_case"], len(it["_statements"])),
-                               max_tokens=a.max_tokens)
+                               prompt=it["prompt"], schema=schema_for(it), max_tokens=a.max_tokens)
             return it, r, None
         except llm.BudgetExceeded as e:
             stop.set()
@@ -125,34 +161,36 @@ def main():
                 return it, None, f"quota: {e}"
             return it, None, f"{type(e).__name__}: {str(e)[:300]}"
 
-    n_ok = n_err = 0
-    with cf.ThreadPoolExecutor(max_workers=a.workers) as ex, \
-            ans_path.open("a", encoding="utf-8") as fa, sc_path.open("a", encoding="utf-8") as fs:
-        for it, r, err in ex.map(work, items):
-            if err:
-                if err != "skipped":
-                    n_err += 1
-                    print("ERROR", it["item_id"], err)
-                continue
-            parsed = extract_json(r["text"])
-            sc = score_answer(it["_case"], it["k"], it["snap"], it["_culprit"], it["_statements"],
-                              it["_cons"], parsed)
-            meta = {k: it[k] for k in ("item_id", "case_id", "width", "k", "offset", "snap",
-                                       "style", "log2_accounts", "n_culprits")}
-            fa.write(json.dumps({**meta, "model": a.model, "effort": a.effort, **{
-                k: r[k] for k in ("stop_reason", "cost_usd", "input_tokens", "output_tokens",
-                                  "cache_read_tokens", "model_served", "request_id", "seconds")},
-                "text": r["text"]}) + "\n")
-            fs.write(json.dumps({**meta, "run": a.run, "model": a.model, "effort": a.effort,
-                                 "stop_reason": r["stop_reason"], "cost_usd": r["cost_usd"],
-                                 "input_tokens": r["input_tokens"], "output_tokens": r["output_tokens"],
-                                 **sc}) + "\n")
-            fa.flush()
-            fs.flush()
-            n_ok += 1
-            if n_ok % 20 == 0:
-                s = ledger.spent()
-                print(f"  {n_ok} done; pilot ${s['pilot']:.4f}, project ${s['project']:.4f}")
+    with ans_path.open("a", encoding="utf-8") as fa, sc_path.open("a", encoding="utf-8") as fs:
+        if a.batch:
+            by_id = {it["item_id"]: it for it in all_items}
+            runner = batchmod.BatchRunner(client, ledger, phase=a.phase, run=a.run, model=a.model,
+                                          effort=a.effort, max_tokens=a.max_tokens,
+                                          state_path=out / "batches.jsonl", poll=a.poll,
+                                          log=lambda m: print(m, flush=True))
+            reqs = {it["item_id"]: batchmod.request_params(
+                        model=a.model, effort=a.effort, system=SYSTEM_PROMPT, prompt=it["prompt"],
+                        schema=schema_for(it), max_tokens=a.max_tokens)
+                    for it in items}
+            try:
+                for iid, r, err in runner.run(reqs, done):
+                    if err:
+                        n_err += 1
+                        print("ERROR", iid, err, flush=True)
+                    else:
+                        record(fa, fs, by_id[iid], r)
+            except llm.BudgetExceeded as e:
+                stop.set()
+                print(f"STOP budget: {e}", flush=True)
+        else:
+            with cf.ThreadPoolExecutor(max_workers=a.workers) as ex:
+                for it, r, err in ex.map(work, items):
+                    if err:
+                        if err != "skipped":
+                            n_err += 1
+                            print("ERROR", it["item_id"], err, flush=True)
+                        continue
+                    record(fa, fs, it, r)
     s = ledger.spent()
     print(f"finished: {n_ok} answered, {n_err} errors{', STOPPED (budget cap or daily quota; rerun to resume)' if stop.is_set() else ''}; "
           f"spent pilot ${s['pilot']:.4f}, project ${s['project']:.4f}")

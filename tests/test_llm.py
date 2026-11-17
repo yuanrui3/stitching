@@ -116,3 +116,64 @@ def test_quota_ids_parse():
     err = gemini.GeminiError(429, body)
     assert gemini.quota_ids(err) == ["GenerateRequestsPerDayPerProjectPerModel-FreeTier"]
     assert gemini.daily_quota_exhausted(err) and gemini.retry_delay(err) == 17.0
+
+
+def _batch_requests(n, model="claude-haiku-5-5", bad=(), max_tokens=1000):
+    from stitch import batch
+    return {f"i{k}": batch.request_params(model=model, effort="medium", system="s",
+                                          prompt=("FAKE_ERROR " if k in bad else "") + "x" * 400,
+                                          schema=None, max_tokens=max_tokens)
+            for k in range(n)}
+
+
+def test_batch_books_half_price_and_errors_free(tmp_path):
+    from stitch import batch
+    led = llm.Ledger(tmp_path / "calls.jsonl")
+    fake = llm.FakeClient(lambda prompt: '{"culprit": "undetermined"}')
+    br = batch.BatchRunner(fake, led, phase="stage1", run="t", model="claude-haiku-5-5",
+                           effort="medium", max_tokens=1000, state_path=tmp_path / "b.jsonl",
+                           poll=0, log=lambda m: None)
+    out = list(br.run(_batch_requests(5, bad={3}), done=set()))
+    ok = [r for _, r, e in out if r]
+    assert len(out) == 5 and len(ok) == 4 and [i for i, r, e in out if e] == ["i3"]
+    want = llm.call_cost("claude-haiku-5-5", ok[0]["input_tokens"], 0, 0, ok[0]["output_tokens"]) / 2
+    assert ok[0]["cost_usd"] == pytest.approx(want)
+    rows = [json.loads(x) for x in (tmp_path / "calls.jsonl").read_text().splitlines()]
+    assert len(rows) == 5 and all(r["mode"] == "batch" for r in rows)
+    assert [r["cost_usd"] for r in rows if r["item"] == "i3"] == [0.0]
+    assert led.spent()["project"] == pytest.approx(sum(r["cost_usd"] for r in ok))
+    assert led.headroom("stage1") == pytest.approx(100.0 - led.spent()["project"])  # nothing left reserved
+    assert br.open_items() == set()
+    led.close()
+
+
+def test_batch_chunks_under_the_cap_and_resumes(tmp_path):
+    from stitch import batch
+    reqs = _batch_requests(6, model="claude-opus-5-5", max_tokens=4000)
+    w = batch.worst_case(reqs["i0"])      # ~ $0.04 per item; the fake bills about half of that
+    led = llm.Ledger(tmp_path / "calls.jsonl", caps={"pilot": 10.0, "project": 4.5 * w / 0.98})
+    fake = llm.FakeClient(lambda prompt: "{}")
+    br = batch.BatchRunner(fake, led, phase="stage1", run="t", model="claude-opus-5-5",
+                           effort="medium", max_tokens=4000, state_path=tmp_path / "b.jsonl",
+                           poll=0, log=lambda m: None)
+    got = list(br.run(reqs, done=set()))
+    assert len(got) == 6                                   # 4 fit at first, the other 2 once
+    assert len(fake.messages.batches.created) == 2        # the first batch has settled
+    assert led.spent()["project"] <= 4.5 * w / 0.98
+    led.close()
+
+    # a batch created but never collected (process died) is collected on rerun, not resent
+    led = llm.Ledger(tmp_path / "calls2.jsonl")
+    fake = llm.FakeClient(lambda prompt: "{}")
+    st = tmp_path / "b2.jsonl"
+    b = fake.messages.batches.create(requests=[{"custom_id": i, "params": p}
+                                               for i, p in list(reqs.items())[:2]])
+    st.write_text(json.dumps({"batch_id": b.id, "items": ["i0", "i1"],
+                              "worst": {"i0": w, "i1": w}}) + "\n")
+    br = batch.BatchRunner(fake, led, phase="stage1", run="t", model="claude-opus-5-5",
+                           effort="medium", max_tokens=4000, state_path=st, poll=0, log=lambda m: None)
+    got = list(br.run(reqs, done=set()))
+    assert sorted(i for i, _, _ in got) == sorted(reqs)    # every item once
+    assert len(fake.messages.batches.created) == 2        # the old batch plus one new one
+    assert br.open_items() == set()
+    led.close()
