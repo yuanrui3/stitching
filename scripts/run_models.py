@@ -21,10 +21,12 @@ import threading
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+from stitch import agent  # noqa: E402
 from stitch import batch as batchmod  # noqa: E402
 from stitch import llm  # noqa: E402
 from stitch.items import iter_items  # noqa: E402
 from stitch.score import extract_json, score_answer  # noqa: E402
+from stitch.solver_tool import TOOL_VERSION, translation_diff  # noqa: E402
 from stitch.tasks import PROMPT_VERSION, SYSTEM_PROMPT, answer_schema  # noqa: E402
 
 
@@ -49,6 +51,7 @@ def main():
     ap.add_argument("--run", required=True)
     ap.add_argument("--phase", required=True, choices=llm.PHASES)
     ap.add_argument("--model", required=True, choices=sorted(llm.PRICES))
+    ap.add_argument("--arm", default="alone", choices=["alone", "solver"])
     ap.add_argument("--effort", default="medium", choices=["low", "medium", "high", "xhigh", "max"])
     ap.add_argument("--split", required=True, choices=["dev", "test"])
     ap.add_argument("--seeds", required=True, help="world indices, e.g. 0-9 or 0,3,5")
@@ -64,15 +67,19 @@ def main():
     a = ap.parse_args()
     if a.batch and a.model.startswith("gemini"):
         sys.exit("--batch is for Claude models only")
+    if a.batch and a.arm == "solver":
+        sys.exit("--batch is for the alone arm only")
 
     base = ROOT / "runs" / ("dryrun" if a.dry_run else "")
     out = base / a.run
     out.mkdir(parents=True, exist_ok=True)
-    config = {"run": a.run, "phase": a.phase, "arm": "alone", "model": a.model,
+    config = {"run": a.run, "phase": a.phase, "arm": a.arm, "model": a.model,
               "effort": a.effort, "split": a.split, "seeds": a.seeds, "widths": a.widths,
               "styles": a.styles, "offsets": a.offsets, "max_tokens": a.max_tokens,
               "prompt_version": PROMPT_VERSION, "structured_output": True,
               "mode": "batch" if a.batch else "sync", "dry_run": a.dry_run}
+    if a.arm == "solver":
+        config["tool_version"] = TOOL_VERSION
     cfg_path = out / "config.json"
     if cfg_path.exists():
         old = json.loads(cfg_path.read_text())
@@ -126,14 +133,28 @@ def main():
                           it["_cons"], parsed)
         meta = {k: it[k] for k in ("item_id", "case_id", "width", "k", "offset", "snap",
                                    "style", "log2_accounts", "n_culprits")}
+        tool = {}
+        if a.arm == "solver":
+            calls = r.get("tool_calls", [])
+            good = [c for c in calls if not c["is_error"]]
+            tool = {"arm": "solver", "turns": r.get("turns"), "n_tool_calls": len(calls),
+                    "n_tool_errors": len(calls) - len(good)}
+            if good:
+                # the fullest translation (most constraints; the latest on ties) is the one
+                # compared with the parser's; later calls are often short follow-up checks
+                main = max(enumerate(good), key=lambda e: (len(e[1]["input"].get("constraints") or []), e[0]))[1]
+                d = translation_diff(it["_case"], main["input"], it["_cons"])
+                tool.update({f"translation_{k}": v for k, v in d.items()})
+                tool["translation_exact"] = d.get("missing") == 0 and d.get("extra") == 0
         fa.write(json.dumps({**meta, "model": a.model, "effort": a.effort, **{
             k: r[k] for k in ("stop_reason", "cost_usd", "input_tokens", "output_tokens",
                               "cache_read_tokens", "model_served", "request_id", "seconds")},
+            **({"turns": r.get("turns"), "tool_calls": r.get("tool_calls")} if tool else {}),
             "text": r["text"]}) + "\n")
         fs.write(json.dumps({**meta, "run": a.run, "model": a.model, "effort": a.effort,
                              "stop_reason": r["stop_reason"], "cost_usd": r["cost_usd"],
                              "input_tokens": r["input_tokens"], "output_tokens": r["output_tokens"],
-                             **sc}) + "\n")
+                             **tool, **sc}) + "\n")
         fa.flush()
         fs.flush()
         n_ok += 1
@@ -148,9 +169,17 @@ def main():
         if stop.is_set():
             return it, None, "skipped"
         try:
-            r = llm.call_model(client, ledger, phase=a.phase, run=a.run, item=it["item_id"],
-                               model=a.model, effort=a.effort, system=SYSTEM_PROMPT,
-                               prompt=it["prompt"], schema=schema_for(it), max_tokens=a.max_tokens)
+            if a.arm == "solver":
+                r = agent.solve_with_tool(client, ledger, phase=a.phase, run=a.run,
+                                          item=it["item_id"], model=a.model, effort=a.effort,
+                                          case=it["_case"], system=SYSTEM_PROMPT,
+                                          prompt=it["prompt"], schema=schema_for(it),
+                                          max_tokens=a.max_tokens, n_reports=it["k"])
+            else:
+                r = llm.call_model(client, ledger, phase=a.phase, run=a.run, item=it["item_id"],
+                                   model=a.model, effort=a.effort, system=SYSTEM_PROMPT,
+                                   prompt=it["prompt"], schema=schema_for(it),
+                                   max_tokens=a.max_tokens)
             return it, r, None
         except llm.BudgetExceeded as e:
             stop.set()

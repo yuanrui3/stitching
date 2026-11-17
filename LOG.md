@@ -95,3 +95,14 @@ One line of reasoning per decision. Newest at the bottom.
   - When the worst case of all remaining items would break a cap, they go in chunks that fit, one batch at a time. Opus's worst case (32,000 output tokens) is about $0.33 per item, so its grid goes in about six chunks.
   - Batch ids go to `runs/<run>/batches.jsonl` as soon as they exist, so a rerun collects an unfinished batch rather than paying twice.
   - Errored, cancelled and expired requests are booked at $0, because they are not billed.
+- **With-solver arm design (`stitch/solver_tool.py`, `stitch/agent.py`).**
+  - The model gets one tool, `solve`. It already knows the case's fixed rules (suspects, rooms and doors, one room per step, moves through one door, the incident). The model supplies only the reports, translated into constraints (at least one option holds; an option is a set of facts about one suspect), plus facts to query.
+  - The tool returns consistency, the possible culprits, each queried fact's status and one example account. Every call is stored with the answer.
+  - The translation is scored against the parser's constraints. The fullest call (most constraints) is the one compared, since later calls are often short follow-up checks.
+  - Tools and structured output work together on Claude. On Gemini the JSON shape is asked for in the prompt only during tool turns.
+- **Solver tool `solver1` → `solver2` on dev, then frozen.**
+  - In `solver1`, Haiku sent correct but incomplete translations (about half the reports, and 1 query instead of 12), and one item ran out of turns.
+  - `solver2` names the number of reports and asks for all of them, raises the turn limit to 8, and tells the model on its last turn to answer. These are interface fixes, not hints about any case.
+  - Dev results with `solver2`: Gemini 54/54 used the tool, 51/54 fully right, all 3 errors with an inexact translation. Haiku 13 items, all fully right (the rest hit the credit limit).
+- **Anthropic credit ran out at 2026-11-17 21:35 UTC, with $4.45 booked on Claude calls.** 41 Haiku `solver2` dev calls were refused with "credit balance is too low". They are booked at $0 (not billed) and will rerun when credit is added.
+- **With-solver arm on test worlds, sized to the budget:** Haiku and Gemini on 10 test worlds × 3 widths × 4 ladder points (−3, −1, 0, +1) × 2 renderings = 240 items each. Opus is sized from a 12-item dev probe first, because its multi-turn calls cost far more.

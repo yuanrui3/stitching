@@ -180,13 +180,14 @@ def make_client(model: str = "claude"):
 
 
 def _call_gemini(ledger, phase, reserved, row, *, model, effort, system, prompt, schema,
-                 max_tokens) -> dict:
+                 max_tokens, messages=None, tools=None) -> dict:
     from . import gemini
     events: list = []
     t0 = time.time()
     try:
         resp = gemini.generate(model, system, prompt, schema, max_tokens,
-                               thinking={"thinkingLevel": effort}, events=events)
+                               thinking={"thinkingLevel": effort}, events=events,
+                               contents=messages, tools=tools)
     except Exception as e:  # noqa: BLE001 - every failure must be booked
         billed = not isinstance(e, (gemini.GeminiError, gemini.QuotaExhausted))
         row.update(cost_usd=reserved if billed else 0.0, cost_is_worst_case=billed,
@@ -206,7 +207,8 @@ def _call_gemini(ledger, phase, reserved, row, *, model, effort, system, prompt,
     return {"text": gemini.response_text(resp), "stop_reason": row["stop_reason"],
             "cost_usd": cost, "input_tokens": i, "cache_write_tokens": 0,
             "cache_read_tokens": cached, "output_tokens": o, "model_served": row["model_served"],
-            "request_id": row["request_id"], "seconds": row["seconds"]}
+            "request_id": row["request_id"], "seconds": row["seconds"],
+            "content": gemini.response_content(resp), "tool_calls": gemini.function_calls(resp)}
 
 
 def _usage(msg) -> tuple[int, int, int, int]:
@@ -215,28 +217,44 @@ def _usage(msg) -> tuple[int, int, int, int]:
             getattr(u, "cache_read_input_tokens", 0) or 0, u.output_tokens or 0)
 
 
+def _jsonable(o):
+    return o.model_dump() if hasattr(o, "model_dump") else str(o)
+
+
 def call_model(client, ledger: Ledger, *, phase: str, run: str, item: str, model: str,
                effort: str, system: str, prompt: str, schema: dict | None,
-               max_tokens: int) -> dict:
-    """One streamed Messages call. Returns {"text", "stop_reason", "cost_usd", ...}.
+               max_tokens: int, messages: list | None = None, tools: list | None = None,
+               turn: int | None = None) -> dict:
+    """One streamed Messages call (or Gemini generateContent call). Returns {"text",
+    "stop_reason", "cost_usd", ..., "content", "tool_calls"}. `messages` (provider format)
+    replaces the single user turn built from `prompt`, for multi-turn tool use.
     Raises BudgetExceeded before the call if a cap could be broken."""
-    est_in = estimate_tokens(system + prompt + (json.dumps(schema) if schema else ""))
+    est_text = system + prompt + (json.dumps(schema) if schema else "")
+    if messages:
+        est_text += json.dumps(messages[1:], default=_jsonable) + json.dumps(tools or [])
+    est_in = estimate_tokens(est_text)
     reserved = ledger.reserve(phase, call_cost(model, est_in, 0, 0, max_tokens))
     if isinstance(client, GeminiClient):
         row = {"run": run, "item": item, "model": model, "effort": effort, "mode": "sync",
                "max_tokens": max_tokens, "provider": "google"}
+        if turn is not None:
+            row["turn"] = turn
         return _call_gemini(ledger, phase, reserved, row, model=model, effort=effort,
-                            system=system, prompt=prompt, schema=schema, max_tokens=max_tokens)
+                            system=system, prompt=prompt, schema=schema, max_tokens=max_tokens,
+                            messages=messages, tools=tools)
     output_config = {"effort": effort}
     if schema is not None:
         output_config["format"] = {"type": "json_schema", "schema": schema}
     t0 = time.time()
     row = {"run": run, "item": item, "model": model, "effort": effort, "mode": "sync",
            "max_tokens": max_tokens}
+    if turn is not None:
+        row["turn"] = turn
+    extra = {"tools": tools} if tools else {}
     try:
         with client.messages.stream(model=model, max_tokens=max_tokens, system=system,
-                                    messages=[{"role": "user", "content": prompt}],
-                                    output_config=output_config) as stream:
+                                    messages=messages or [{"role": "user", "content": prompt}],
+                                    output_config=output_config, **extra) as stream:
             msg = stream.get_final_message()
     except Exception as e:  # noqa: BLE001 - every failure must be booked
         import anthropic
@@ -253,10 +271,12 @@ def call_model(client, ledger: Ledger, *, phase: str, run: str, item: str, model
                cache_write_tokens=cw, cache_read_tokens=cr, output_tokens=o, cost_usd=cost,
                stop_reason=msg.stop_reason, seconds=round(time.time() - t0, 2))
     ledger.settle(phase, reserved, row)
+    calls = [{"id": b.id, "name": b.name, "input": b.input}
+             for b in msg.content if getattr(b, "type", "") == "tool_use"]
     return {"text": text, "stop_reason": msg.stop_reason, "cost_usd": cost, "input_tokens": i,
             "cache_write_tokens": cw, "cache_read_tokens": cr, "output_tokens": o,
             "model_served": row["model_served"], "request_id": row["request_id"],
-            "seconds": row["seconds"]}
+            "seconds": row["seconds"], "content": msg.content, "tool_calls": calls}
 
 
 class FakeClient:
@@ -275,7 +295,7 @@ class FakeClient:
             usage=SimpleNamespace(input_tokens=len(prompt) // 4, output_tokens=len(text) // 4 + 2000,
                                   cache_creation_input_tokens=0, cache_read_input_tokens=0))
 
-    def _stream(self, *, model, max_tokens, system, messages, output_config):
+    def _stream(self, *, model, max_tokens, system, messages, output_config, tools=None):
         msg = self._message(model, messages[0]["content"])
 
         class _Ctx:

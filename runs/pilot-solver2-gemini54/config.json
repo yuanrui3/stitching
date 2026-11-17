@@ -1,0 +1,20 @@
+{
+  "run": "pilot-solver2-gemini54",
+  "phase": "pilot",
+  "arm": "solver",
+  "model": "gemini-3.5-flash-lite",
+  "effort": "medium",
+  "split": "dev",
+  "seeds": "0-2",
+  "widths": "1,2,3",
+  "styles": "plain,formal",
+  "offsets": "-3,0,3",
+  "max_tokens": 32000,
+  "prompt_version": "p1",
+  "structured_output": true,
+  "mode": "sync",
+  "dry_run": false,
+  "tool_version": "solver2",
+  "sdk": "2.8.0",
+  "git_commit": "7a5903d9d029054fe38df3e2bfa7c8e52f872392"
+}

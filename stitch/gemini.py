@@ -92,7 +92,8 @@ class QuotaExhausted(RuntimeError):
 
 def generate(model: str, system: str, prompt: str, schema: dict | None, max_output_tokens: int,
              thinking: dict | None = None, max_wait: float = 900.0,
-             events: list | None = None) -> dict:
+             events: list | None = None, contents: list | None = None,
+             tools: list | None = None) -> dict:
     """One generateContent call; waits out per-minute 429s and 5xx, raises QuotaExhausted
     on a daily 429. Returns the raw response JSON. Each wait is appended to `events`."""
     cfg = {"maxOutputTokens": max_output_tokens}
@@ -102,8 +103,10 @@ def generate(model: str, system: str, prompt: str, schema: dict | None, max_outp
     if thinking:
         cfg["thinkingConfig"] = thinking
     body = {"systemInstruction": {"parts": [{"text": system}]},
-            "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+            "contents": contents or [{"role": "user", "parts": [{"text": prompt}]}],
             "generationConfig": cfg}
+    if tools:
+        body["tools"] = tools
     waited = 0.0
     while True:
         try:
@@ -138,6 +141,20 @@ def response_usage(resp: dict) -> tuple[int, int, int, int]:
     u = resp.get("usageMetadata", {})
     return (u.get("promptTokenCount", 0), u.get("cachedContentTokenCount", 0),
             u.get("candidatesTokenCount", 0), u.get("thoughtsTokenCount", 0))
+
+
+def response_content(resp: dict) -> dict:
+    """The model's turn, verbatim (thought signatures included), for multi-turn calls."""
+    try:
+        return resp["candidates"][0]["content"]
+    except (KeyError, IndexError):
+        return {"role": "model", "parts": []}
+
+
+def function_calls(resp: dict) -> list[dict]:
+    return [{"id": p["functionCall"].get("id"), "name": p["functionCall"].get("name"),
+             "input": p["functionCall"].get("args", {})}
+            for p in response_content(resp).get("parts", []) if "functionCall" in p]
 
 
 def finish_reason(resp: dict) -> str:
