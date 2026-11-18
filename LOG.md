@@ -142,3 +142,4 @@ One line of reasoning per decision. Newest at the bottom.
 - **`run_models.py` and `run_ceiling.py` take `--stage 1|2|3`.** Stage 2 adds `--sizes`, Stage 3 adds `--liars`. Old run configs without a stage are read as Stage 1. Dry runs pass on all three stages.
 - **Draft Stage 2–3 cost projection and with-solver options written to `reports/gate2_draft_costs.md`.** The full design on Opus would take the Claude total to roughly $125–185, against the $100 cap. The options for Gate 2 are recorded there.
 - **Stage 3 test set built: 30 worlds × 3 widths × 3 liar counts = 270 cases** (1.13 attempts per case). The ceiling scores 540/540.
+- **Stage 2 test set built: 10 worlds × 3 widths** (seeds 100000–100009). The ceiling scores 480/480 (`scripts/run_ceiling.py --split test --stage 2`).
