@@ -131,3 +131,13 @@ One line of reasoning per decision. Newest at the bottom.
 - **Stage 2 dev set built: 10 worlds × 3 widths** (`scripts/build_stage2.py --split dev --n 10`, about 27 minutes of CPU).
   - Minimal settling sets have 29–64 clauses, except one width-3 case where 4 suffice.
   - The translator ceiling scores **480/480** Stage 2 dev items (`scripts/run_ceiling.py --split dev --stage 2`).
+- **Stage 3 (lying witnesses) design and build (`stitch/liars.py`).**
+  - **World:** the Stage 1 house (5 suspects, 5 rooms, 5 steps), with 6 named witnesses, of whom 0, 1 or 2 lie. This keeps prompts small (about 4–5K tokens) and isolates the skill of spotting liars. World seeds start at 200000 (dev) and 300000 (test), so no Stage 3 world repeats a Stage 1 world.
+  - **Reports:** honest facts are cut a few facts past the snap point, so the honest reports settle the culprit. 30% of honest facts are told by a second honest witness as corroboration. Each liar tells 2 to 4 true facts plus 2 lies.
+  - **Lies** are false in the hidden world and never mention the incident cell (nor do honest reports), so naming the scene cannot give a lie away.
+  - **Truth by MaxSAT (pysat RC2):** one soft selector per witness. The minimum liar set is found and all optimal sets are enumerated. A case is kept only if the set is unique and equals the real liars (dev: 1.09 attempts per case on average). Verdict, sheet and account are judged against the honest reports.
+  - **The reader is told the rule:** the liars are the smallest set of witnesses whose reports must be set aside for the rest to fit, and here that set is unique (it may be empty).
+  - **Liar scoring** separates exact, right size with wrong members, false accusations and misses (prediction 5).
+  - **Checks:** brute force over all liar subsets agrees with RC2 in tests, and the dev ceiling is 180/180.
+- **`run_models.py` and `run_ceiling.py` take `--stage 1|2|3`.** Stage 2 adds `--sizes`, Stage 3 adds `--liars`. Old run configs without a stage are read as Stage 1. Dry runs pass on all three stages.
+- **Draft Stage 2–3 cost projection and with-solver options written to `reports/gate2_draft_costs.md`.** The full design on Opus would take the Claude total to roughly $125–185, against the $100 cap. The options for Gate 2 are recorded there.

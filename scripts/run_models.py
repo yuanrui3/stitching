@@ -25,6 +25,8 @@ from stitch import agent  # noqa: E402
 from stitch import batch as batchmod  # noqa: E402
 from stitch import llm  # noqa: E402
 from stitch.items import iter_items  # noqa: E402
+from stitch.liars import answer_schema3, ceiling_answer3, iter_items3, score_liars  # noqa: E402
+from stitch.street import iter_items2  # noqa: E402
 from stitch.score import extract_json, score_answer  # noqa: E402
 from stitch.solver_tool import TOOL_VERSION, translation_diff  # noqa: E402
 from stitch.tasks import PROMPT_VERSION, SYSTEM_PROMPT, answer_schema  # noqa: E402
@@ -51,6 +53,7 @@ def main():
     ap.add_argument("--run", required=True)
     ap.add_argument("--phase", required=True, choices=llm.PHASES)
     ap.add_argument("--model", required=True, choices=sorted(llm.PRICES))
+    ap.add_argument("--stage", type=int, default=1, choices=[1, 2, 3])
     ap.add_argument("--arm", default="alone", choices=["alone", "solver"])
     ap.add_argument("--effort", default="medium", choices=["low", "medium", "high", "xhigh", "max"])
     ap.add_argument("--split", required=True, choices=["dev", "test"])
@@ -58,6 +61,8 @@ def main():
     ap.add_argument("--widths", default="1,2,3")
     ap.add_argument("--styles", default="plain,formal")
     ap.add_argument("--offsets", default=None, help="subset of ladder offsets, e.g. -3,0,3")
+    ap.add_argument("--sizes", default=None, help="Stage 2: subset of sizes, e.g. 100,300")
+    ap.add_argument("--liars", default="0,1,2", help="Stage 3: liar counts")
     ap.add_argument("--max-tokens", type=int, default=32000)
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--limit", type=int, default=None)
@@ -73,18 +78,23 @@ def main():
     base = ROOT / "runs" / ("dryrun" if a.dry_run else "")
     out = base / a.run
     out.mkdir(parents=True, exist_ok=True)
-    config = {"run": a.run, "phase": a.phase, "arm": a.arm, "model": a.model,
+    config = {"run": a.run, "phase": a.phase, "stage": a.stage, "arm": a.arm, "model": a.model,
               "effort": a.effort, "split": a.split, "seeds": a.seeds, "widths": a.widths,
               "styles": a.styles, "offsets": a.offsets, "max_tokens": a.max_tokens,
               "prompt_version": PROMPT_VERSION, "structured_output": True,
               "mode": "batch" if a.batch else "sync", "dry_run": a.dry_run}
+    if a.stage == 2:
+        config["sizes"] = a.sizes
+    if a.stage == 3:
+        config["liars"] = a.liars
     if a.arm == "solver":
         config["tool_version"] = TOOL_VERSION
     cfg_path = out / "config.json"
     if cfg_path.exists():
         old = json.loads(cfg_path.read_text())
-        diff = {k: (old.get(k, "sync" if k == "mode" else None), v) for k, v in config.items()
-                if old.get(k, "sync" if k == "mode" else None) != v}
+        dflt = {"mode": "sync", "stage": 1}          # keys added after the first runs
+        diff = {k: (old.get(k, dflt.get(k)), v) for k, v in config.items()
+                if old.get(k, dflt.get(k)) != v}
         if diff:
             sys.exit(f"{cfg_path} exists with a different config: {diff}")
     else:
@@ -100,24 +110,36 @@ def main():
     widths = {int(w) for w in a.widths.split(",")}
     styles = tuple(a.styles.split(","))
     offsets = {int(o) for o in a.offsets.split(",")} if a.offsets else None
-    items, all_items = [], []
+    sizes = {int(s) for s in a.sizes.split(",")} if a.sizes else None
+    files = []
     for seed in seed_list(a.seeds):
         for w in sorted(widths):
-            p = ROOT / "data" / "stage1" / a.split / f"s1-{a.split}-{seed:06d}-w{w}.json"
-            if not p.exists():
-                sys.exit(f"missing {p}: build it with scripts/build_stage1.py")
-            for it in iter_items(json.loads(p.read_text()), styles):
-                if offsets is None or it["offset"] in offsets:
-                    all_items.append(it)
-                    if it["item_id"] not in done:
-                        items.append(it)
+            if a.stage == 3:
+                files += [(f"s3-{a.split}-{seed:06d}-w{w}-L{n}.json", n) for n in a.liars.split(",")]
+            else:
+                files.append((f"s{a.stage}-{a.split}-{seed:06d}-w{w}.json", None))
+    items_of = {1: iter_items, 2: iter_items2, 3: iter_items3}[a.stage]
+    items, all_items = [], []
+    for name, _ in files:
+        p = ROOT / "data" / f"stage{a.stage}" / a.split / name
+        if not p.exists():
+            sys.exit(f"missing {p}: build it with scripts/build_stage{a.stage}.py")
+        for it in items_of(json.loads(p.read_text()), styles):
+            if offsets is not None and it["offset"] not in offsets:
+                continue
+            if sizes is not None and it.get("size") not in sizes:
+                continue
+            all_items.append(it)
+            if it["item_id"] not in done:
+                items.append(it)
     if a.limit:
         items = items[:a.limit]
     print(f"{len(items)} items to run ({len(done)} already done)")
 
     if a.dry_run:
         from stitch.ceiling import ceiling_answer
-        client = llm.FakeClient(lambda prompt: json.dumps(ceiling_answer(prompt)))
+        ceil = ceiling_answer3 if a.stage == 3 else ceiling_answer
+        client = llm.FakeClient(lambda prompt: json.dumps(ceil(prompt)))
     else:
         client = llm.make_client(a.model)
     ledger = llm.Ledger(base / "calls.jsonl")
@@ -132,7 +154,10 @@ def main():
         sc = score_answer(it["_case"], it["k"], it["snap"], it["_culprit"], it["_statements"],
                           it["_cons"], parsed)
         meta = {k: it[k] for k in ("item_id", "case_id", "width", "k", "offset", "snap",
-                                   "style", "log2_accounts", "n_culprits")}
+                                   "style", "log2_accounts", "n_culprits", "size", "n_liars")
+                if k in it}
+        if a.stage == 3:
+            sc = {**score_liars(parsed, it["_liars"]), **sc}
         tool = {}
         if a.arm == "solver":
             calls = r.get("tool_calls", [])
@@ -163,6 +188,8 @@ def main():
             print(f"  {n_ok} done; pilot ${s['pilot']:.4f}, project ${s['project']:.4f}", flush=True)
 
     def schema_for(it):
+        if a.stage == 3:
+            return answer_schema3(it["_case"], it["_witnesses"], len(it["_statements"]))
         return answer_schema(it["_case"], len(it["_statements"]))
 
     def work(it):
