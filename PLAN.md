@@ -51,6 +51,7 @@ Stage 1 cells are width (3) × rendering (2) × ladder offset (8) × model (2).
 - **Snap lag:** the smallest ladder offset ≥ 0 from which every later verdict is correct.
 - **Cost:** tokens and cost per call, from the ledger.
 - **Statistics:** 95% CIs come from a cluster bootstrap over worlds (2000 resamples, fixed seed). The three widths of a world share a cluster.
+  - *Added 2026-11-19, exploratory only, predictions unchanged:* `scripts/explore_stage1.py` writes `runs/<run>/explore.md`. It holds difficulty labels (proof level, propagation depth, how the case settles, posterior shares), matched pairs, coherence checks, a cost-matrix sheet score, Wilson and Beta-Binomial intervals beside the bootstrap, and world-clustered logistic models. None of these is a test of the predictions below; the reasoning is in `reports/math_notes.md`.
 
 ## Predictions (from the brief, made testable)
 

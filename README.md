@@ -29,7 +29,9 @@ stitch/parse.py      parser for rendered prompts (translator ceiling)
 stitch/ceiling.py    translator ceiling: parse -> solve -> answer
 stitch/score.py      mechanical scoring
 stitch/llm.py        model calls, cost ledger, spending caps
-stitch/stats.py      cluster bootstrap over worlds, snap lag
+stitch/stats.py      cluster bootstrap over worlds, snap lag; Wilson, Beta-Binomial, clustered logit
+stitch/labels.py     exploratory difficulty labels (proof level, propagation depth, posteriors)
+stitch/explore.py    exploratory scores (cost-matrix sheet, coherence, matched pairs)
 scripts/             one command per artefact
 runs/                model answers, scores, summaries; calls.jsonl is the cost ledger
 docs/casefiles/      readable case files with solver answers
@@ -53,6 +55,10 @@ python -m venv .venv && .venv\Scripts\pip install -r requirements.txt
 .venv\Scripts\python scripts/run_models.py --run pilot-gemini-flash-lite --phase pilot --model gemini-3.5-flash-lite --split dev --seeds 0-9 --workers 2
 .venv\Scripts\python scripts/summarize_run.py --run pilot-gemini-flash-lite
 # same pipeline with a fake client (no key, no spend): add --dry-run to run_models and summarize_run
+
+# exploratory, CPU only (not pre-registered): labels, extra scores, intervals, models
+.venv\Scripts\python scripts/explore_stage1.py --run s1-haiku
+.venv\Scripts\python scripts/math_checks.py      # numbers in reports/math_notes.md
 ```
 
 Spending caps ($10 pilot, $100 project) are enforced in `stitch/llm.py` before each call.

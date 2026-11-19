@@ -4,7 +4,7 @@ Status: 2026-11-18. CPU only, no API calls. Every number here comes from one com
 
     python scripts/math_checks.py          # writes reports/math_checks.json
 
-It reads the generated case files (Stage 1: 90 dev + 90 test; Stage 2: 30 + 30; Stage 3: 90 + 270) and the answers already collected: `s1-haiku` (1,432 test items), `s1-gemini-flash-lite` (431 test items so far), `pilot-haiku` and `pilot-gemini-flash-lite` (478 dev items each). Nothing here changes a prompt, a parser or a test case. The literature behind these notes is in `reports/Stitching math research.md`.
+It reads the generated case files (Stage 1: 90 dev + 90 test; Stage 2: 30 + 30; Stage 3: 90 + 270) and the answers already collected: `s1-haiku` (1,432 test items), `s1-gemini-flash-lite` (431 test items so far), `pilot-haiku` and `pilot-gemini-flash-lite` (478 dev items each). The Gemini test numbers are a snapshot at 431 items. Rerunning the script on 2026-11-19, when the run had 890 items, changed only those rows; every model-free number reproduced exactly. Current Gemini figures are in `runs/s1-gemini-flash-lite/explore.md`. Nothing here changes a prompt, a parser or a test case. The literature behind these notes is in `reports/Stitching math research.md`.
 
 ## Summary
 
@@ -83,7 +83,7 @@ The dev items show the same pattern. Gemini's w3 accuracy falls 66% → 28% → 
 **Reading.**
 
 - **Proof depth explains much of Gemini's width effect, but not all of it.** At depth 0–1, width 3 is still 20 points below width 1.
-- **Haiku has no measurable depth effect on Stage 1.** It reaches ≥ 96.5% even on Haiku's dev items at depth 7+ and width 3. Its ceiling is a property of Stage 1: 86–97% of settled facts are level 0.
+- **Haiku's depth effect is real but tiny.** Haiku stays at ≥ 96.5% even on its dev items at depth 7+ and width 3. Its ceiling is a property of Stage 1: 86–97% of settled facts are level 0. *Corrected 2026-11-19:* an earlier version said Haiku had no measurable depth effect. Its errors are rare (25 of 11,904 settled test statements), but the world-clustered logistic model in `runs/s1-haiku/explore.md` shows they concentrate on facts unit propagation cannot derive (odds ratio 0.09 [0.03–0.31]).
 - **To separate stronger models, a later stage should stratify statements by level and depth.** For example, guarantee that at least 4 of the 8 settled statements need level ≥ 1 or depth ≥ 4. Stage 1 test stays frozen as built; this is a design note for the owner at Gate 2.
 
 ## 4. Possible vs probable: what over-claiming looks like
@@ -183,7 +183,7 @@ One-way ANOVA intraclass correlation (ICC), clusters = worlds (48 items each). D
 
 ## 9. What follows (no API spend unless marked)
 
-1. **Add covariates to every Stage 1 score row:** depth, level, p_max for pre-snap items, and "settled by a single report vs by a combination". Use them in `reports/stage1.md` (CPU only).
+1. **Add covariates to every Stage 1 score row:** depth, level, p_max for pre-snap items, and "settled by a single report vs by a combination". Use them in `reports/stage1.md` (CPU only). *Done 2026-11-19:* `python scripts/explore_stage1.py --run <run>` writes `runs/<run>/explore.md` with these labels, matched pairs, coherence checks, the cost-matrix sheet score, three kinds of interval and world-clustered logistic models.
 2. **Stage 3:** tag self-refuting liars and report them separately. Gate 2 decision: a harder variant without them.
 3. **Stage 2:** state the width-1 repetition and the last-position settling report. Gate 2 decision: whether to change either.
 4. **Intervals:** Wilson or Beta for cells at the ceiling, and a hierarchical model as the primary interval where there are 10 or fewer worlds per cell.

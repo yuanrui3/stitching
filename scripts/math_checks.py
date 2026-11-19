@@ -32,7 +32,9 @@ sys.path.insert(0, str(ROOT))
 from stitch.build import load_case  # noqa: E402
 from stitch.count import all_paths, count_accounts  # noqa: E402
 from stitch.fragments import Fragment, clause_key, clause_pool, compile_all, compile_fragment  # noqa: E402
+from stitch.labels import level_table, up_depth  # noqa: E402
 from stitch.sat import SOLVER, Encoder  # noqa: E402
+from stitch.stats import icc_oneway  # noqa: E402
 
 DATA = ROOT / "data"
 
@@ -114,49 +116,6 @@ def part_snap(out):
 
 
 # ---- levels: how much reasoning a settled fact needs --------------------------------------
-
-def _implied(s, assumptions):
-    ok, lits = s.propagate(assumptions=assumptions)
-    return ok, set(lits)
-
-
-def level_table(case, cons, targets):
-    """Level of each target literal (int, already signed so that it is entailed).
-
-    0: unit propagation from the facts derives it.
-    1: derived after failed-literal probing to a fixpoint (assume v, propagate, conflict => not v).
-    2: entailed, but neither of the above derives it (needs case splits).
-    """
-    # The solver's propagate() reports only what follows from the assumptions, not facts it
-    # holds at level 0, so the one-literal clauses (alibis, absences, width-1 sightings) are
-    # kept out of the solver and passed as assumptions instead.
-    enc = Encoder(case)
-    clauses = enc.background() + [cl for con in cons for cl in enc.encode(con)]
-    base = sorted({cl[0] for cl in clauses if len(cl) == 1})
-    s = Solver(name=SOLVER, bootstrap_with=[cl for cl in clauses if len(cl) > 1])
-    ok, units = _implied(s, base)
-    assert ok, "facts are consistent, so unit propagation cannot fail"
-    lv = {t: 0 for t in targets if t in units}
-    nx = enc.nx
-    known = set(units)
-    changed = True
-    while changed:                                 # failed-literal probing to a fixpoint
-        changed = False
-        for v in range(1, nx + 1):
-            for lit in (v, -v):
-                if lit in known or -lit in known:
-                    continue
-                ok, _ = _implied(s, sorted(known) + [lit])
-                if not ok:
-                    ok2, imp = _implied(s, sorted(known) + [-lit])
-                    known |= imp | {-lit}
-                    changed = True
-    for t in targets:
-        if t not in lv:
-            lv[t] = 1 if t in known else 2
-    s.delete()
-    return lv
-
 
 def _rows(run):
     p = ROOT / "runs" / run / "scores.jsonl"
@@ -391,31 +350,6 @@ def part_street(out):
 
 # ---- depth: rounds of unit propagation a settled fact needs ---------------------------------
 
-def up_depth(case, cons):
-    """Round in which unit propagation first derives each literal (0 = stated as a unit fact).
-
-    Round d+1 adds every literal forced by a clause whose other literals are all false by
-    round d. Literals never derived are absent. Multi-literal disjuncts go through one
-    auxiliary variable, which adds a round; the same holds for every item, so depths compare.
-    """
-    enc = Encoder(case)
-    clauses = enc.background() + [cl for con in cons for cl in enc.encode(con)]
-    depth = {cl[0]: 0 for cl in clauses if len(cl) == 1}
-    d = 0
-    while True:
-        new = {}
-        for cl in clauses:
-            if any(l in depth for l in cl):
-                continue
-            open_ = [l for l in cl if -l not in depth]
-            if len(open_) == 1 and open_[0] not in new:
-                new[open_[0]] = d + 1
-        if not new:
-            return depth
-        depth.update(new)
-        d += 1
-
-
 def part_depth(out):
     runs = {"haiku": _rows("s1-haiku"), "gemini": _rows("s1-gemini-flash-lite"),
             "haiku_dev": _rows("pilot-haiku"), "gemini_dev": _rows("pilot-gemini-flash-lite")}
@@ -465,18 +399,6 @@ def part_depth(out):
 
 # ---- icc: how much items from one world move together --------------------------------------
 
-def _icc(groups):
-    """One-way ANOVA intraclass correlation for unbalanced groups of 0/1 outcomes."""
-    k = len(groups)
-    N = sum(len(g) for g in groups)
-    grand = sum(sum(g) for g in groups) / N
-    ssb = sum(len(g) * (sum(g) / len(g) - grand) ** 2 for g in groups)
-    ssw = sum(sum((x - sum(g) / len(g)) ** 2 for x in g) for g in groups)
-    msb, msw = ssb / (k - 1), ssw / (N - k)
-    m0 = (N - sum(len(g) ** 2 for g in groups) / N) / (k - 1)
-    return (msb - msw) / (msb + (m0 - 1) * msw) if (msb + (m0 - 1) * msw) else 0.0, N / k
-
-
 def part_icc(out):
     from stitch.stats import world_of
     res = {}
@@ -490,7 +412,7 @@ def part_icc(out):
             by = defaultdict(list)
             for r in rows:
                 by[world_of(r)].append(f(r))
-            icc, m = _icc(list(by.values()))
+            icc, m = icc_oneway(list(by.values()))
             de = 1 + (m - 1) * max(icc, 0)
             res[f"{run}|{metric}"] = {"worlds": len(by), "items_per_world": round(m, 1),
                                       "icc": round(icc, 3), "design_effect": round(de, 2),
