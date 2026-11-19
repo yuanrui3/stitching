@@ -157,7 +157,8 @@ def main():
                                    "style", "log2_accounts", "n_culprits", "size", "n_liars")
                 if k in it}
         if a.stage == 3:
-            sc = {**score_liars(parsed, it["_liars"]), **sc}
+            sc = {**score_liars(parsed, it["_liars"], it["_witnesses"], it["_reports3"],
+                                it["_case"]), **sc}
         tool = {}
         if a.arm == "solver":
             calls = r.get("tool_calls", [])

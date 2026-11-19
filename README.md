@@ -32,6 +32,7 @@ stitch/llm.py        model calls, cost ledger, spending caps
 stitch/stats.py      cluster bootstrap over worlds, snap lag; Wilson, Beta-Binomial, clustered logit
 stitch/labels.py     exploratory difficulty labels (proof level, propagation depth, posteriors)
 stitch/explore.py    exploratory scores (cost-matrix sheet, coherence, matched pairs)
+stitch/liar_labels.py  Stage 3 witness conflicts (minimal conflicting sets, blame, routes)
 scripts/             one command per artefact
 runs/                model answers, scores, summaries; calls.jsonl is the cost ledger
 docs/casefiles/      readable case files with solver answers
@@ -59,6 +60,7 @@ python -m venv .venv && .venv\Scripts\pip install -r requirements.txt
 # exploratory, CPU only (not pre-registered): labels, extra scores, intervals, models
 .venv\Scripts\python scripts/explore_stage1.py --run s1-haiku
 .venv\Scripts\python scripts/math_checks.py      # numbers in reports/math_notes.md
+.venv\Scripts\python scripts/stage3_baselines.py # reports/stage3_baselines.md
 ```
 
 Spending caps ($10 pilot, $100 project) are enforced in `stitch/llm.py` before each call.

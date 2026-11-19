@@ -141,6 +141,14 @@ For every pre-snap Stage 1 item, exact counts give each possible culprit's share
 - Give partial credit by checking whether the model's named set is feasible (one SAT call) and of minimum size.
 - Report false accusations separately from misses.
 
+**How shallow can liar-finding be? (added 2026-11-19)** Each case is labelled by the shallowest check that names exactly the true liars, using its minimal conflicting sets of witnesses (`stitch/liar_labels.py`):
+
+- checking each witness alone: 27% of 1-liar and 11% of 2-liar test cases;
+- checking pairs of witnesses: a further 64% and 79%;
+- conflicts among three or more witnesses: the remaining 9% and 10% (17 of 180 test cases with liars).
+
+Model-free strategies scored with the model scorer (`reports/stage3_baselines.md`) get 33% of test cases right by naming nobody, 46% by checking each witness alone, and 97% by checking every pair. Naming the liars is therefore mostly a pairwise-consistency task, though each pairwise check is itself a small SAT problem. A harder variant could keep only cases that need three-witness conflicts; that is a Gate 2 decision.
+
 ## 6. Stage 2: what actually grows with size
 
 | width | distinct true facts in the world | minimal settling set | distinct reports at N = 1,000 | at N = 3,000 | repeats at N = 3,000 |

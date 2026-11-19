@@ -73,40 +73,44 @@ SHEET = [
 ACCOUNT = [("account valid", lambda r: r["account_valid"], lambda r: 1),
            ("account well-formed", lambda r: r["account_wellformed"], lambda r: 1)]
 
-offsets = sorted({r["offset"] for r in rows})
-widths = sorted({r["width"] for r in rows})
-styles = sorted({r["style"] for r in rows})
-off_lbl = lambda o: f"{o:+d}"  # noqa: E731
-table("Verdict by distance to the snap point", VERDICT, lambda r: r["offset"], offsets, off_lbl)
-table("Verdict by erasure width", VERDICT, lambda r: r["width"], widths, lambda w: f"width {w}")
-table("Certainty sheet by distance to the snap point", SHEET, lambda r: r["offset"], offsets, off_lbl)
-table("Certainty sheet by erasure width", SHEET, lambda r: r["width"], widths, lambda w: f"width {w}")
-table("Account by erasure width", ACCOUNT, lambda r: r["width"], widths, lambda w: f"width {w}")
-table("Everything by rendering", VERDICT[:1] + SHEET[:1] + ACCOUNT[:1], lambda r: r["style"], styles)
+if cfg.get("stage", 1) == 3:
+    from stitch.stage3_summary import stage3_tables
+    stage3_tables(rows, cfg, ROOT, table, P, fmt, ratio_ci, dry_run=a.dry_run)
+else:
+    offsets = sorted({r["offset"] for r in rows})
+    widths = sorted({r["width"] for r in rows})
+    styles = sorted({r["style"] for r in rows})
+    off_lbl = lambda o: f"{o:+d}"  # noqa: E731
+    table("Verdict by distance to the snap point", VERDICT, lambda r: r["offset"], offsets, off_lbl)
+    table("Verdict by erasure width", VERDICT, lambda r: r["width"], widths, lambda w: f"width {w}")
+    table("Certainty sheet by distance to the snap point", SHEET, lambda r: r["offset"], offsets, off_lbl)
+    table("Certainty sheet by erasure width", SHEET, lambda r: r["width"], widths, lambda w: f"width {w}")
+    table("Account by erasure width", ACCOUNT, lambda r: r["width"], widths, lambda w: f"width {w}")
+    table("Everything by rendering", VERDICT[:1] + SHEET[:1] + ACCOUNT[:1], lambda r: r["style"], styles)
 
-if cfg.get("arm") == "solver":
-    TOOL = [("used the tool", lambda r: r.get("n_tool_calls", 0) > 0, lambda r: 1),
-            ("last translation exact", lambda r: bool(r.get("translation_exact")), lambda r: 1),
-            ("item fully right", lambda r: r["verdict_correct"] and r["sheet_correct"] == r["sheet_n"]
-             and r["account_valid"], lambda r: 1)]
-    table("Tool use by erasure width", TOOL, lambda r: r["width"], widths, lambda w: f"width {w}")
-    table("Tool use by rendering", TOOL, lambda r: r["style"], styles)
-    wrong = [r for r in rows if not (r["verdict_correct"] and r["sheet_correct"] == r["sheet_n"]
-                                     and r["account_valid"])]
-    P(f"- turns per item: median {statistics.median(r.get('turns') or 0 for r in rows):.0f}, "
-      f"max {max(r.get('turns') or 0 for r in rows)}; tool calls with input errors: "
-      f"{sum(r.get('n_tool_errors', 0) for r in rows)}")
-    P(f"- items with any error: {len(wrong)}; of these, last translation not exact: "
-      f"{sum(not r.get('translation_exact') for r in wrong)} (prediction 3 counts this share)\n")
+    if cfg.get("arm") == "solver":
+        TOOL = [("used the tool", lambda r: r.get("n_tool_calls", 0) > 0, lambda r: 1),
+                ("last translation exact", lambda r: bool(r.get("translation_exact")), lambda r: 1),
+                ("item fully right", lambda r: r["verdict_correct"] and r["sheet_correct"] == r["sheet_n"]
+                 and r["account_valid"], lambda r: 1)]
+        table("Tool use by erasure width", TOOL, lambda r: r["width"], widths, lambda w: f"width {w}")
+        table("Tool use by rendering", TOOL, lambda r: r["style"], styles)
+        wrong = [r for r in rows if not (r["verdict_correct"] and r["sheet_correct"] == r["sheet_n"]
+                                         and r["account_valid"])]
+        P(f"- turns per item: median {statistics.median(r.get('turns') or 0 for r in rows):.0f}, "
+          f"max {max(r.get('turns') or 0 for r in rows)}; tool calls with input errors: "
+          f"{sum(r.get('n_tool_errors', 0) for r in rows)}")
+        P(f"- items with any error: {len(wrong)}; of these, last translation not exact: "
+          f"{sum(not r.get('translation_exact') for r in wrong)} (prediction 3 counts this share)\n")
 
-P("## Snap lag\n")
-P("Smallest ladder offset >= 0 from which every later verdict is correct (ladder 0, +1, +3, +8).\n")
-lags = snap_lags(rows)
-for w in widths:
-    c = Counter("never" if v is None else f"{v:+d}" for (cid, _), v in lags.items()
-                if cid.endswith(f"-w{w}"))
-    P(f"- width {w}: {dict(sorted(c.items()))}")
-P("")
+    P("## Snap lag\n")
+    P("Smallest ladder offset >= 0 from which every later verdict is correct (ladder 0, +1, +3, +8).\n")
+    lags = snap_lags(rows)
+    for w in widths:
+        c = Counter("never" if v is None else f"{v:+d}" for (cid, _), v in lags.items()
+                    if cid.endswith(f"-w{w}"))
+        P(f"- width {w}: {dict(sorted(c.items()))}")
+    P("")
 text = "\n".join(L)
 (d / "summary.md").write_text(text, encoding="utf-8")
 sys.stdout.reconfigure(encoding="utf-8")

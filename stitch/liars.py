@@ -257,7 +257,8 @@ def iter_items3(case_json: dict, styles=("plain", "formal")):
                "prompt": render_prompt3(case, case_json["witnesses"], reports, statements, style),
                "_case": case, "_culprit": case_json["culprit"], "_statements": statements,
                "_cons": cons, "_witnesses": case_json["witnesses"],
-               "_liars": [case_json["witnesses"][w] for w in case_json["liars"]]}
+               "_liars": [case_json["witnesses"][w] for w in case_json["liars"]],
+               "_reports3": [(w, compile_fragment(case, f)) for w, f in reports]}
 
 
 def parse_prompt3(text: str):
@@ -303,13 +304,41 @@ def ceiling_answer3(text: str) -> dict:
             "account": {case.names[s]: [case.rooms[r] for r in tt[s]] for s in range(case.S)}}
 
 
-def score_liars(answer: dict | None, true_liars: list[str]) -> dict:
+def score_liars(answer: dict | None, true_liars: list[str], witnesses: list[str] | None = None,
+                reports: list | None = None, case: Case | None = None) -> dict:
+    """Liar measures for one answer.
+
+    Names are matched to the witness list ignoring case; names that are not witnesses count
+    as false accusations and in liars_unknown. With witnesses, reports [(witness index,
+    constraints)] and case, liars_repair_valid says whether the testimony of the witnesses
+    not named fits the rules and the incident (added 2026-11-19, before any Stage 3 run).
+    """
     said = answer.get("liars") if isinstance(answer, dict) else None
     if not isinstance(said, list):
         return {"liars_valid": False, "liars_exact": False, "liars_size_right": False,
-                "liars_wrong_members": False, "liars_n_said": None, "liars_n_true": len(true_liars)}
-    got, want = set(map(str, said)), set(true_liars)
-    return {"liars_valid": True, "liars_exact": got == want, "liars_size_right": len(got) == len(want),
-            "liars_wrong_members": len(got) == len(want) and got != want,
-            "liars_n_said": len(got), "liars_n_true": len(want),
-            "liars_false_accusations": len(got - want), "liars_missed": len(want - got)}
+                "liars_wrong_members": False, "liars_n_said": None, "liars_n_true": len(true_liars),
+                "liars_too_many": False, "liars_too_few": False, "liars_unknown": 0,
+                "liars_repair_valid": False, "liars_named": []}
+    canon = {w.lower(): w for w in witnesses} if witnesses else {}
+    got, unknown = set(), 0
+    for x in said:
+        s = str(x).strip()
+        if canon:
+            c = canon.get(s.lower())
+            unknown += c is None
+            got.add(c if c is not None else s)
+        else:
+            got.add(s)
+    want = set(true_liars)
+    out = {"liars_valid": True, "liars_exact": got == want, "liars_size_right": len(got) == len(want),
+           "liars_wrong_members": len(got) == len(want) and got != want,
+           "liars_n_said": len(got), "liars_n_true": len(want),
+           "liars_false_accusations": len(got - want), "liars_missed": len(want - got),
+           "liars_too_many": len(got) > len(want), "liars_too_few": len(got) < len(want),
+           "liars_unknown": unknown, "liars_named": sorted(got)}
+    if witnesses and reports is not None and case is not None:
+        from .liar_labels import repair_valid
+        idx = {w: i for i, w in enumerate(witnesses)}
+        out["liars_repair_valid"] = repair_valid(case, reports, len(witnesses),
+                                                 [idx[g] for g in got if g in idx])
+    return out
