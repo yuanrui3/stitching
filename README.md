@@ -57,6 +57,9 @@ python -m venv .venv && .venv\Scripts\pip install -r requirements.txt
 .venv\Scripts\python scripts/summarize_run.py --run pilot-gemini-flash-lite
 # same pipeline with a fake client (no key, no spend): add --dry-run to run_models and summarize_run
 
+# Stage 1 report (pre-registered predictions 1, 2, 4; draft until all runs are in)
+.venv\Scripts\python scripts/stage1_report.py
+
 # exploratory, CPU only (not pre-registered): labels, extra scores, intervals, models
 .venv\Scripts\python scripts/explore_stage1.py --run s1-haiku
 .venv\Scripts\python scripts/math_checks.py      # numbers in reports/math_notes.md

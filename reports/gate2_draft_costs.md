@@ -56,3 +56,19 @@ Options:
 - **B. Cap the solver arm's sizes.** Run with-solver at 100, 300 and 1,000 reports for Haiku and Gemini, and at 100 and 300 for Opus. Prediction 3 ("flat with the solver") is then tested over 100–1,000.
 - **C. The tool parses the sentences and the model only resolves descriptions** (which people "someone tall in red" can be). Output stays small at any size, but the model no longer translates reports, so the arm would measure something narrower.
 - **D. The model writes a translation program that runs in a sandbox.** This scales best, but needs a safe place to run code. Running model-written code on this desktop is not acceptable without the owner's say, and hosted code-execution tools have their own cost.
+
+## Every open Gate 2 decision, in one list (collected 2026-11-19)
+
+Each item has the recommendation and where the evidence is. All are design choices for Stages 2–3. Because no model has seen a Stage 2 or 3 item, each can still be made without touching results.
+
+| # | Decision | Recommendation | Evidence |
+|---|---|---|---|
+| 1 | Fit the Stage 2–3 design under the $100 cap | Trim Opus in Stage 2: drop the formal rendering first, keep the N − 1 point, because N − 1 and N form matched pairs | above; `reports/Stitching math research.md` |
+| 2 | With-solver arm at 100–3,000 reports | A + B: compact line format, with-solver sizes capped at 1,000 (Haiku, Gemini) and 300 (Opus) | above; `reports/math_notes.md` §6 (≥ 19 bits per report) |
+| 3 | Make dropped reports visible in the solver arm | Number every report; the tool refuses a translation that leaves any number out, and coverage is scored. A dropped report keeps the formula satisfiable, so the solver cannot notice it | Haiku solver pilot; DRIFT-Bench in the research report |
+| 4 | Keep the certainty sheet discriminating | Rebuild the Stage 2–3 sheets (CPU only) so at least 4 of the 8 settled statements need a refutation step (level ≥ 1) or ≥ 4 rounds of unit propagation. In Stage 1, 86–97% of settled facts are level 0, and Haiku is at 99% | `reports/math_notes.md` §3; `runs/*/explore.md` |
+| 5 | Stage 3 liars who contradict themselves (26–29% of liars) | Keep them in the main split and report them apart (already built into the scoring). Optionally add a harder split where each liar's own reports are consistent | `reports/math_notes.md` §5 |
+| 6 | Stage 3 depth | Checking every pair of witnesses already finds 97% of liar sets; only 17 of 180 test cases with liars need three-witness conflicts. Optionally add a split built only from such cases | `reports/stage3_baselines.md` |
+| 7 | Stage 2 at width 1 | Sizes 1,000 and 3,000 hold the same 965 distinct facts (68% repeats at 3,000). Keep it, and analyse that pair as a length-only control | `reports/math_notes.md` §6 |
+| 8 | Stage 2 settling report always last | Keep the prefix design and print the caveat next to every Stage 2 result. A shuffled-position control would cost extra items | `reports/math_notes.md` §6 |
+| 9 | Intervals for small cells | Report Wilson (effective n) and the world-clustered Beta-Binomial beside the pre-registered bootstrap wherever a cell has ≤ 10 worlds or sits at the ceiling (implemented for Stage 1) | `runs/*/explore.md` §F |

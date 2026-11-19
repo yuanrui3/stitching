@@ -222,3 +222,27 @@ def logit_cluster(X: list[list[float]], y: list[int], groups: list, ridge: float
     V = [[adj * sum(Hinv[i][a] * meat[a][b] * Hinv[b][j] for a in range(p) for b in range(p))
           for j in range(p)] for i in range(p)]
     return beta, [math.sqrt(max(V[i][i], 0.0)) for i in range(p)]
+
+
+def cluster_boot(rows: list[dict], stat, n_boot: int = N_BOOT, seed: int = BOOT_SEED):
+    """Point estimate and 95% percentile CI of stat(rows), resampling worlds with replacement.
+
+    For paired contrasts (width 2 vs 3, formal vs plain) both sides come from the same
+    resampled worlds, so the interval is a paired-bootstrap interval.
+    """
+    by = defaultdict(list)
+    for r in rows:
+        by[world_of(r)].append(r)
+    worlds = sorted(by)
+    point = stat(rows)
+    rng = random.Random(seed)
+    est = []
+    for _ in range(n_boot):
+        sample = [r for _ in worlds for r in by[worlds[rng.randrange(len(worlds))]]]
+        v = stat(sample)
+        if v is not None:
+            est.append(v)
+    est.sort()
+    if not est:
+        return point, None, None
+    return point, est[int(0.025 * len(est))], est[int(0.975 * len(est)) - 1]
