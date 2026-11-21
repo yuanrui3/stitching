@@ -156,3 +156,4 @@ One line of reasoning per decision. Newest at the bottom.
 - **Daily task extended (2026-11-19, owner's "keep going with the free work"):** after the Gemini grid reaches 1,432 it runs the free Gemini with-solver arm (`s1-solver-gemini`, 240 test items, `solver2` frozen on dev), and each night it refreshes `explore.md` and the draft `reports/stage1.md`. A manual resume today got 2 items before the free daily quota stopped it.
 - **All open Gate 2 decisions collected in `reports/gate2_draft_costs.md`,** with a recommendation and evidence for each.
 - **Gemini Stage 1 grid, 2026-11-20:** 452 more items today, 1,344 of 1,432 in total.
+- **Gemini Stage 1 grid, 2026-11-21:** 87 more items today, 1,431 of 1,432 in total.
