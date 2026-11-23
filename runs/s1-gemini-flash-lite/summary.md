@@ -4,12 +4,12 @@ model `gemini-3.5-flash-lite`, effort `medium`, arm `alone`, split `test` worlds
 
 ## Calls and cost
 
-- items answered: 1431; worlds: 30
-- stop reasons: {'STOP': 1431}
-- JSON parsed: 1431/1431
+- items answered: 1432; worlds: 30
+- stop reasons: {'STOP': 1432}
+- JSON parsed: 1432/1432
 - input tokens per call: median 1470, max 4278
-- output tokens per call (incl. thinking): median 2796, p90 5073, max 11043
-- cost: total $10.0704, per call $0.00704
+- output tokens per call (incl. thinking): median 2798, p90 5064, max 11043
+- cost: total $10.0813, per call $0.00704
 
 ## Verdict by distance to the snap point
 
@@ -29,14 +29,14 @@ model `gemini-3.5-flash-lite`, effort `medium`, arm `alone`, split `test` worlds
 | group | verdict correct | over-claim (pre-snap) | under-claim (post-snap) | wrong name (post-snap) |
 |---|---|---|---|---|
 | width 1 | 49 [42–55] | 62 [53–70] | 7 [3–11] | 35 [28–42] |
-| width 2 | 32 [26–37] | 82 [76–88] | 10 [7–14] | 45 [36–55] |
+| width 2 | 32 [26–37] | 81 [75–87] | 10 [7–14] | 45 [36–55] |
 | width 3 | 29 [25–33] | 90 [86–94] | 8 [5–12] | 43 [36–51] |
 
 ## Certainty sheet by distance to the snap point
 
 | group | sheet correct | over-claim (open→settled) | under-claim (settled→open) | flip (C↔I) |
 |---|---|---|---|---|
-| -12 | 62 [59–66] | 11 [8–14] | 49 [44–54] | 5 [3–6] |
+| -12 | 62 [59–66] | 11 [7–14] | 49 [44–54] | 5 [3–6] |
 | -6 | 58 [55–60] | 19 [14–25] | 47 [43–52] | 7 [5–9] |
 | -3 | 57 [54–60] | 19 [14–25] | 48 [42–54] | 7 [5–10] |
 | -1 | 56 [53–59] | 20 [15–26] | 48 [43–54] | 7 [5–9] |
@@ -65,7 +65,7 @@ model `gemini-3.5-flash-lite`, effort `medium`, arm `alone`, split `test` worlds
 
 | group | verdict correct | sheet correct | account valid |
 |---|---|---|---|
-| formal | 42 [38–45] | 63 [61–65] | 23 [19–28] |
+| formal | 42 [38–46] | 63 [61–65] | 23 [19–28] |
 | plain | 31 [27–34] | 50 [48–52] | 14 [11–16] |
 
 ## Snap lag

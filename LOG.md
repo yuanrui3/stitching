@@ -157,3 +157,5 @@ One line of reasoning per decision. Newest at the bottom.
 - **All open Gate 2 decisions collected in `reports/gate2_draft_costs.md`,** with a recommendation and evidence for each.
 - **Gemini Stage 1 grid, 2026-11-20:** 452 more items today, 1,344 of 1,432 in total.
 - **Gemini Stage 1 grid, 2026-11-21:** 87 more items today, 1,431 of 1,432 in total.
+- **Gemini Stage 1 grid complete (2026-11-23):** 1 more items today, 1,432 of 1,432 in total.
+- **Gemini Stage 1 with-solver arm, 2026-11-23:** 237 more items today, 237 of 240 in total.

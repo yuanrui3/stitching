@@ -1,6 +1,6 @@
 # Run `s1-gemini-flash-lite`: exploratory Stage 1 measures
 
-model `gemini-3.5-flash-lite`, arm `alone`, split `test`; 1431 items from 30 worlds. **Exploratory**: added 2026-11-19, after the predictions in PLAN.md were fixed; none of this is a pre-registered test (those are in `summary.md`). Labels come from the case files only (`stitch/labels.py`); the reasoning is in `reports/math_notes.md`. Cells: % [95% CI], CIs resample worlds, unless a table says otherwise.
+model `gemini-3.5-flash-lite`, arm `alone`, split `test`; 1432 items from 30 worlds. **Exploratory**: added 2026-11-19, after the predictions in PLAN.md were fixed; none of this is a pre-registered test (those are in `summary.md`). Labels come from the case files only (`stitch/labels.py`); the reasoning is in `reports/math_notes.md`. Cells: % [95% CI], CIs resample worlds, unless a table says otherwise.
 
 ## A. How the case settles (from the case files, no model output)
 
@@ -62,7 +62,7 @@ Depth = rounds of unit propagation before the fact appears; "none" = unit propag
 
 | group | correct | said open | flip |
 |---|---|---|---|
-| level 0 | 49 [45–52] | 45 [41–49] | 7 [6–8] |
+| level 0 | 49 [45–52] | 45 [41–48] | 7 [6–8] |
 | level 1 | 18 [15–22] | 74 [69–80] | 7 [4–10] |
 | level 2 | 14 [0–27] | 79 [69–100] | 7 [0–11] |
 
@@ -72,7 +72,7 @@ p_max = share of consistent accounts in which the most likely suspect is the cul
 
 | group | over-claim |
 |---|---|
-| p_max 0–0.5 | 72 [63–81] |
+| p_max 0–0.5 | 71 [63–79] |
 | p_max 0.5–0.8 | 79 [73–83] |
 | p_max 0.8–1.01 | 89 [81–98] |
 
@@ -115,9 +115,9 @@ Accounts only disappear as reports arrive, so a culprit named at one offset must
 | width | case × rendering sequences | with a withdrawn culprit | items with a checkable account | sheet answers contradicted by own account | verdicts contradicted by own account |
 |---|---|---|---|---|---|
 | 1 | 60 | 56 | 472 | 318 of 3099 | 49 of 368 |
-| 2 | 60 | 59 | 479 | 260 of 2397 | 43 of 410 |
+| 2 | 60 | 59 | 480 | 260 of 2403 | 43 of 410 |
 | 3 | 60 | 60 | 480 | 194 of 1822 | 34 of 436 |
-| all | 180 | 175 | 1431 | 772 of 7318 | 126 of 1214 |
+| all | 180 | 175 | 1432 | 772 of 7324 | 126 of 1214 |
 
 ## E. Certainty sheet under a cost matrix (mean per statement)
 
@@ -139,21 +139,21 @@ Cluster bootstrap over worlds (pre-registered); Wilson at the effective sample s
 | measure | group | estimate | cluster bootstrap | Wilson, effective n | n → n_eff (ICC) | Beta-Binomial |
 |---|---|---|---|---|---|---|
 | verdict correct | width 1 | 48.5 | [42.3–54.9] | [42.4–54.7] | 472 → 249 (0.061) | 47.5 [42.6–55.0] |
-| verdict correct | width 2 | 31.5 | [26.1–37.1] | [26.2–37.4] | 479 → 262 (0.055) | 31.0 [26.9–37.8] |
+| verdict correct | width 2 | 31.7 | [26.2–37.1] | [26.4–37.5] | 480 → 269 (0.052) | 31.0 [26.9–37.8] |
 | verdict correct | width 3 | 29.2 | [25.0–32.9] | [25.3–33.4] | 480 → 477 (0.000) | 28.9 [25.0–33.2] |
-| verdict correct | all | 36.3 | [33.4–39.3] | [33.3–39.5] | 1431 → 911 (0.012) | 35.4 [33.2–40.1] |
+| verdict correct | all | 36.4 | [33.4–39.4] | [33.3–39.6] | 1432 → 905 (0.012) | 35.4 [33.2–40.1] |
 | all 12 sheet answers right | width 1 | 21.6 | [15.3–28.3] | [15.8–28.9] | 472 → 150 (0.145) | 23.1 [16.8–28.9] |
-| all 12 sheet answers right | width 2 | 5.6 | [2.3–10.4] | [2.7–11.5] | 479 → 114 (0.215) | 6.9 [3.6–13.0] |
+| all 12 sheet answers right | width 2 | 5.6 | [2.3–10.4] | [2.7–11.5] | 480 → 114 (0.214) | 6.9 [3.6–13.0] |
 | all 12 sheet answers right | width 3 | 2.1 | [0.4–4.2] | [0.9–4.9] | 480 → 221 (0.078) | 3.2 [1.1–10.0] |
-| all 12 sheet answers right | all | 9.7 | [6.8–12.9] | [7.1–13.2] | 1431 → 357 (0.064) | 10.0 [7.6–14.2] |
+| all 12 sheet answers right | all | 9.7 | [6.8–12.9] | [7.1–13.2] | 1432 → 360 (0.064) | 10.0 [7.6–14.2] |
 | account valid | width 1 | 40.0 | [33.9–46.8] | [33.9–46.5] | 472 → 227 (0.073) | 40.1 [33.2–47.5] |
-| account valid | width 2 | 11.7 | [6.5–18.0] | [6.9–19.1] | 479 → 108 (0.228) | 13.0 [8.3–21.4] |
+| account valid | width 2 | 11.7 | [6.5–17.9] | [6.9–19.1] | 480 → 109 (0.228) | 13.0 [8.3–21.4] |
 | account valid | width 3 | 4.4 | [2.3–6.5] | [2.7–7.0] | 480 → 355 (0.023) | 5.2 [2.9–9.1] |
-| account valid | all | 18.6 | [15.8–21.9] | [15.7–21.9] | 1431 → 600 (0.030) | 18.2 [15.4–21.4] |
+| account valid | all | 18.6 | [15.7–21.9] | [15.7–21.9] | 1432 → 602 (0.029) | 18.2 [15.4–21.4] |
 | sheet statements right | width 1 | 68.8 | [65.8–72.0] | [65.4–72.0] | 5664 → 770 (0.034) | – |
-| sheet statements right | width 2 | 53.7 | [50.1–57.7] | [49.7–57.6] | 5748 → 619 (0.043) | – |
+| sheet statements right | width 2 | 53.7 | [50.2–57.7] | [49.8–57.6] | 5760 → 621 (0.043) | – |
 | sheet statements right | width 3 | 47.7 | [44.5–50.9] | [44.5–50.9] | 5760 → 946 (0.027) | – |
-| sheet statements right | all | 56.7 | [54.8–58.5] | [54.7–58.6] | 17172 → 2549 (0.010) | – |
+| sheet statements right | all | 56.7 | [54.8–58.5] | [54.7–58.6] | 17184 → 2545 (0.010) | – |
 
 ## G. World-clustered logistic models
 
@@ -161,11 +161,11 @@ Odds ratios with 95% CIs from cluster-robust (sandwich) standard errors over wor
 
 ### G1. A settled sheet statement answered correctly
 
-11896 rows, 5487 positive.
+11904 rows, 5493 positive.
 
 | term | odds ratio [95% CI] |
 |---|---|
-| width 2 | 0.78 [0.57–1.06] |
+| width 2 | 0.78 [0.58–1.06] |
 | width 3 | 0.44 [0.33–0.59] |
 | depth 2–3 | 0.35 [0.28–0.44] |
 | depth 4–6 | 0.30 [0.24–0.39] |
@@ -189,11 +189,11 @@ Odds ratios with 95% CIs from cluster-robust (sandwich) standard errors over wor
 
 ### G3. Verdict over-claim before the snap point
 
-711 rows, 555 positive.
+712 rows, 555 positive.
 
 | term | odds ratio [95% CI] |
 |---|---|
-| p_max (per 0.1) | 1.14 [1.00–1.31] |
-| width 2 | 2.64 [1.58–4.41] |
-| width 3 | 5.27 [2.85–9.75] |
-| formal rendering | 0.60 [0.44–0.81] |
+| p_max (per 0.1) | 1.15 [1.01–1.31] |
+| width 2 | 2.58 [1.57–4.26] |
+| width 3 | 5.27 [2.85–9.74] |
+| formal rendering | 0.59 [0.43–0.81] |
