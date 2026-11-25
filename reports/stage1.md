@@ -108,6 +108,12 @@ Same items as the arm alone, on 10 test worlds × 3 widths × offsets −3, −1
 
 | model | items | measure | alone | with solver | difference |
 |---|---|---|---|---|---|
+| Haiku 5.5 | 240 of 240 | verdict correct | 99.2 | 99.6 | +0.4 [-1.2 to +2.5] |
+| Haiku 5.5 | 240 of 240 | verdict over-claim (pre-snap) | 1.7 | 0.8 | -0.8 [-5.0 to +2.5] |
+| Haiku 5.5 | 240 of 240 | all 12 sheet answers right | 94.6 | 96.2 | +1.7 [-4.2 to +6.7] |
+| Haiku 5.5 | 240 of 240 | account valid | 99.6 | 96.7 | -2.9 [-5.4 to -0.4] |
+| Haiku 5.5 | 240 of 240 | fully right | 94.2 | 94.2 | +0.0 [-5.0 to +4.6] |
+| Haiku 5.5 | 240 of 240 | used the tool / fullest translation exact | | 98% / 58% | |
 | Gemini 3.5 Flash-Lite | 240 of 240 | verdict correct | 33.8 | 99.6 | +65.8 [+59.6 to +72.1] |
 | Gemini 3.5 Flash-Lite | 240 of 240 | verdict over-claim (pre-snap) | 80.8 | 0.0 | -80.8 [-89.2 to -70.8] |
 | Gemini 3.5 Flash-Lite | 240 of 240 | all 12 sheet answers right | 11.7 | 97.1 | +85.4 [+79.2 to +90.8] |
