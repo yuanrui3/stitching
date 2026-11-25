@@ -106,13 +106,27 @@ Predictions 3 (Stage 2) and 5 (Stage 3) wait for Gate 2.
 
 Same items as the arm alone, on 10 test worlds × 3 widths × offsets −3, −1, 0, +1 × 2 renderings = 240 items per model (LOG.md, 2026-11-17). The model must translate the reports into the `solve` tool's format (`solver2`, frozen on dev). Differences are solver minus alone on the same items, in percentage points, paired by world.
 
-| model | items | measure | alone | with solver | solver − alone |
+| model | items | measure | alone | with solver | difference |
 |---|---|---|---|---|---|
 | Gemini 3.5 Flash-Lite | 240 of 240 | verdict correct | 33.8 | 99.6 | +65.8 [+59.6 to +72.1] |
+| Gemini 3.5 Flash-Lite | 240 of 240 | verdict over-claim (pre-snap) | 80.8 | 0.0 | -80.8 [-89.2 to -70.8] |
 | Gemini 3.5 Flash-Lite | 240 of 240 | all 12 sheet answers right | 11.7 | 97.1 | +85.4 [+79.2 to +90.8] |
 | Gemini 3.5 Flash-Lite | 240 of 240 | account valid | 19.2 | 91.2 | +72.1 [+63.7 to +80.4] |
 | Gemini 3.5 Flash-Lite | 240 of 240 | fully right | 9.6 | 90.8 | +81.2 [+73.8 to +87.9] |
 | Gemini 3.5 Flash-Lite | 240 of 240 | used the tool / fullest translation exact | | 100% / 75% | |
+
+## Effort sensitivity check
+
+Effort `high` instead of `medium` (Gemini: thinking level), arm alone, on the same 240 items as the with-solver arm (LOG.md, 2026-11-25). Differences are high minus medium on the same items, in percentage points, paired by world.
+
+| model | items | measure | medium | high | difference |
+|---|---|---|---|---|---|
+| Gemini 3.5 Flash-Lite | 221 of 240 (interim) | verdict correct | 33.0 | 82.4 | +49.3 [+42.4 to +56.8] |
+| Gemini 3.5 Flash-Lite | 221 of 240 (interim) | verdict over-claim (pre-snap) | 79.3 | 28.8 | -50.5 [-63.4 to -37.5] |
+| Gemini 3.5 Flash-Lite | 221 of 240 (interim) | all 12 sheet answers right | 12.2 | 50.7 | +38.5 [+31.2 to +46.2] |
+| Gemini 3.5 Flash-Lite | 221 of 240 (interim) | account valid | 19.5 | 84.6 | +65.2 [+60.3 to +70.3] |
+| Gemini 3.5 Flash-Lite | 221 of 240 (interim) | fully right | 10.0 | 47.1 | +37.1 [+30.0 to +45.0] |
+| Gemini 3.5 Flash-Lite | 221 of 240 (interim) | output tokens per item, median | 2,635 | 13,955 | |
 
 ## Snap lag
 

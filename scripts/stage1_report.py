@@ -205,35 +205,72 @@ P("Same items as the arm alone, on 10 test worlds × 3 widths × offsets −3, �
   "into the `solve` tool's format (`solver2`, frozen on dev). Differences are solver minus alone "
   "on the same items, in percentage points, paired by world.\n")
 alone_by = {m[0]: {r["item_id"]: r for r in m[3]} for m in models}
-any_solver = False
-P("| model | items | measure | alone | with solver | solver − alone |")
-P("|---|---|---|---|---|---|")
-for srun, arun, name in SOLVER_RUNS:
-    cfg, srows = load(srun)
-    if not srows:
-        continue
-    assert cfg["arm"] == "solver" and cfg["split"] == "test", srun
-    any_solver = True
-    pairs = [(alone_by.get(arun, {}).get(r["item_id"]), r) for r in srows]
-    pairs = [{"case_id": s["case_id"], "a": a, "s": s} for a, s in pairs if a]
-    tag = f"{len(srows)} of {SOLVER_FULL}" + ("" if len(srows) >= SOLVER_FULL else " (interim)")
-    for label, f in (("verdict correct", lambda r: r["verdict_correct"]),
-                     ("all 12 sheet answers right", lambda r: r["sheet_correct"] == r["sheet_n"]),
-                     ("account valid", lambda r: r["account_valid"]),
-                     ("fully right", lambda r: r["verdict_correct"] and r["sheet_correct"] == r["sheet_n"]
-                      and r["account_valid"])):
-        def gap(rows, f=f):
-            return (sum(f(p["s"]) for p in rows) - sum(f(p["a"]) for p in rows)) / len(rows) if rows else None
-        a_ = sum(f(p["a"]) for p in pairs) / len(pairs) if pairs else None
-        s_ = sum(f(p["s"]) for p in pairs) / len(pairs) if pairs else None
-        P(f"| {name} | {tag} | {label} | {pct(a_)} | {pct(s_)} | {ci3(cluster_boot(pairs, gap))} |")
+PAIRED = [("verdict correct", lambda r: r["verdict_correct"], lambda r: 1),
+          ("verdict over-claim (pre-snap)", lambda r: r["verdict_over"], lambda r: r["offset"] < 0),
+          ("all 12 sheet answers right", lambda r: r["sheet_correct"] == r["sheet_n"], lambda r: 1),
+          ("account valid", lambda r: r["account_valid"], lambda r: 1),
+          ("fully right", lambda r: r["verdict_correct"] and r["sheet_correct"] == r["sheet_n"]
+           and r["account_valid"], lambda r: 1)]
+
+
+def paired_section(triples, check, cols, extra=None, full=240):
+    """Rows of (other run vs the medium/alone run) on the same items, paired by world."""
+    P(f"| model | items | measure | {cols[0]} | {cols[1]} | difference |")
+    P("|---|---|---|---|---|---|")
+    found = False
+    for orun, brun, name in triples:
+        cfg, orows = load(orun)
+        if not orows:
+            continue
+        assert check(cfg), orun
+        found = True
+        pairs = [(alone_by.get(brun, {}).get(r["item_id"]), r) for r in orows]
+        pairs = [{"case_id": o["case_id"], "a": b, "s": o} for b, o in pairs if b]
+        tag = f"{len(orows)} of {full}" + ("" if len(orows) >= full else " (interim)")
+        for label, f, den in PAIRED:
+            def rate(rows, side, f=f, den=den):
+                d = sum(bool(den(p[side])) for p in rows)
+                return sum(bool(f(p[side])) for p in rows if den(p[side])) / d if d else None
+
+            def gap(rows):
+                a_, s_ = rate(rows, "a"), rate(rows, "s")
+                return None if a_ is None or s_ is None else s_ - a_
+            P(f"| {name} | {tag} | {label} | {pct(rate(pairs, 'a'))} | {pct(rate(pairs, 's'))} | "
+              f"{ci3(cluster_boot(pairs, gap))} |")
+        if extra:
+            extra(name, tag, orows, pairs)
+    if not found:
+        P("| – | 0 | not run yet | | | |")
+    P("")
+
+
+def solver_extra(name, tag, srows, pairs):
     used = sum(r.get("n_tool_calls", 0) > 0 for r in srows)
     exact = sum(bool(r.get("translation_exact")) for r in srows)
     P(f"| {name} | {tag} | used the tool / fullest translation exact | | {100 * used / len(srows):.0f}% / "
       f"{100 * exact / len(srows):.0f}% | |")
-if not any_solver:
-    P("| – | 0 | not run yet | | | |")
-P("")
+
+
+paired_section(SOLVER_RUNS, lambda c: c["arm"] == "solver" and c["split"] == "test",
+               ("alone", "with solver"), solver_extra)
+
+# ---- effort sensitivity check ---------------------------------------------------------------
+EFFORT_RUNS = [("s1-haiku-high", "s1-haiku", "Haiku 5.5"), ("s1-opus-high", "s1-opus", "Opus 5.5"),
+               ("s1-gemini-high", "s1-gemini-flash-lite", "Gemini 3.5 Flash-Lite")]
+P("## Effort sensitivity check\n")
+P("Effort `high` instead of `medium` (Gemini: thinking level), arm alone, on the same 240 items as "
+  "the with-solver arm (LOG.md, 2026-11-25). Differences are high minus medium on the same items, "
+  "in percentage points, paired by world.\n")
+
+
+def effort_extra(name, tag, hrows, pairs):
+    med = statistics.median(p["a"]["output_tokens"] for p in pairs) if pairs else 0
+    hi = statistics.median(p["s"]["output_tokens"] for p in pairs) if pairs else 0
+    P(f"| {name} | {tag} | output tokens per item, median | {med:,.0f} | {hi:,.0f} | |")
+
+
+paired_section(EFFORT_RUNS, lambda c: c["arm"] == "alone" and c["split"] == "test" and c["effort"] == "high",
+               ("medium", "high"), effort_extra)
 
 # ---- snap lag, cost -------------------------------------------------------------------------
 P("## Snap lag\n")
