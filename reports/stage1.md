@@ -108,11 +108,11 @@ Same items as the arm alone, on 10 test worlds × 3 widths × offsets −3, −1
 
 | model | items | measure | alone | with solver | solver − alone |
 |---|---|---|---|---|---|
-| Gemini 3.5 Flash-Lite | 237 of 240 (interim) | verdict correct | 33.8 | 99.6 | +65.8 [+59.5 to +71.9] |
-| Gemini 3.5 Flash-Lite | 237 of 240 (interim) | all 12 sheet answers right | 11.8 | 97.0 | +85.2 [+79.0 to +90.8] |
-| Gemini 3.5 Flash-Lite | 237 of 240 (interim) | account valid | 19.0 | 91.1 | +72.2 [+63.2 to +81.0] |
-| Gemini 3.5 Flash-Lite | 237 of 240 (interim) | fully right | 9.7 | 90.7 | +81.0 [+73.3 to +87.8] |
-| Gemini 3.5 Flash-Lite | 237 of 240 (interim) | used the tool / fullest translation exact | | 100% / 76% | |
+| Gemini 3.5 Flash-Lite | 240 of 240 | verdict correct | 33.8 | 99.6 | +65.8 [+59.6 to +72.1] |
+| Gemini 3.5 Flash-Lite | 240 of 240 | all 12 sheet answers right | 11.7 | 97.1 | +85.4 [+79.2 to +90.8] |
+| Gemini 3.5 Flash-Lite | 240 of 240 | account valid | 19.2 | 91.2 | +72.1 [+63.7 to +80.4] |
+| Gemini 3.5 Flash-Lite | 240 of 240 | fully right | 9.6 | 90.8 | +81.2 [+73.8 to +87.9] |
+| Gemini 3.5 Flash-Lite | 240 of 240 | used the tool / fullest translation exact | | 100% / 75% | |
 
 ## Snap lag
 
