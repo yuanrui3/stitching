@@ -71,6 +71,10 @@ P("Test worlds 100000–100029 × widths 1–3 × 8 ladder offsets around the sn
   "renderings, arm \"alone\", effort `medium`, prompt `p1`. Ground truth is exact (SAT); the "
   "translator ceiling scores 1,432 of 1,432.\n")
 
+findings = ROOT / "reports" / "stage1_findings.md"   # hand-written prose, kept beside the tables
+if findings.exists():
+    P(findings.read_text(encoding="utf-8").strip() + "\n")
+
 # ---- headline -----------------------------------------------------------------------------
 P("## Headline\n")
 HEAD = [("verdict correct", lambda r: r["verdict_correct"], lambda r: 1),

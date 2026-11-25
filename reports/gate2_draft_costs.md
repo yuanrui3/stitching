@@ -1,5 +1,7 @@
 # Draft for Gate 2: Stage 2–3 design and cost
 
+> **Superseded on 2026-11-25.** The current Gate 2 draft is [`reports/gate2_draft.md`](gate2_draft.md), with costs re-projected from measured runs in [`reports/cost_projection.md`](cost_projection.md). The estimates below predate those measurements. In particular, "about $40 to finish Stage 1" did not price the Opus solver arm; the projection now puts finishing Stage 1 at $73–98. This file is kept for the record.
+
 Status: draft, 2026-11-18. No model has seen a Stage 2 or Stage 3 item. The final version goes into the Gate 2 report together with the Stage 1 results; the numbers here will be redone with measured tokens from the first Stage 2–3 dev calls.
 
 ## What is built

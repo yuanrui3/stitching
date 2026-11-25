@@ -111,6 +111,9 @@ else:
                     if cid.endswith(f"-w{w}"))
         P(f"- width {w}: {dict(sorted(c.items()))}")
     P("")
+if cfg.get("stage", 1) == 2:
+    from stitch.stage2_summary import stage2_tables
+    stage2_tables(rows, cfg, table, P, fmt, ratio_ci, dry_run=a.dry_run)
 text = "\n".join(L)
 (d / "summary.md").write_text(text, encoding="utf-8")
 sys.stdout.reconfigure(encoding="utf-8")

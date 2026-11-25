@@ -60,6 +60,10 @@ python -m venv .venv && .venv\Scripts\pip install -r requirements.txt
 # Stage 1 report (pre-registered predictions 1, 2, 4; draft until all runs are in)
 .venv\Scripts\python scripts/stage1_report.py
 
+# cost projection and translation losses (CPU only)
+.venv\Scripts\python scripts/project_costs.py        # reports/cost_projection.md
+.venv\Scripts\python scripts/translation_drops.py    # reports/translation_drops.md
+
 # exploratory, CPU only (not pre-registered): labels, extra scores, intervals, models
 .venv\Scripts\python scripts/explore_stage1.py --run s1-haiku
 .venv\Scripts\python scripts/math_checks.py      # numbers in reports/math_notes.md
