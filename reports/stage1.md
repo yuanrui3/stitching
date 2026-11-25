@@ -121,12 +121,14 @@ Effort `high` instead of `medium` (Gemini: thinking level), arm alone, on the sa
 
 | model | items | measure | medium | high | difference |
 |---|---|---|---|---|---|
-| Gemini 3.5 Flash-Lite | 221 of 240 (interim) | verdict correct | 33.0 | 82.4 | +49.3 [+42.4 to +56.8] |
-| Gemini 3.5 Flash-Lite | 221 of 240 (interim) | verdict over-claim (pre-snap) | 79.3 | 28.8 | -50.5 [-63.4 to -37.5] |
-| Gemini 3.5 Flash-Lite | 221 of 240 (interim) | all 12 sheet answers right | 12.2 | 50.7 | +38.5 [+31.2 to +46.2] |
-| Gemini 3.5 Flash-Lite | 221 of 240 (interim) | account valid | 19.5 | 84.6 | +65.2 [+60.3 to +70.3] |
-| Gemini 3.5 Flash-Lite | 221 of 240 (interim) | fully right | 10.0 | 47.1 | +37.1 [+30.0 to +45.0] |
-| Gemini 3.5 Flash-Lite | 221 of 240 (interim) | output tokens per item, median | 2,635 | 13,955 | |
+| Gemini 3.5 Flash-Lite | 221 of 240 (final) | verdict correct | 33.0 | 82.4 | +49.3 [+42.4 to +56.8] |
+| Gemini 3.5 Flash-Lite | 221 of 240 (final) | verdict over-claim (pre-snap) | 79.3 | 28.8 | -50.5 [-63.4 to -37.5] |
+| Gemini 3.5 Flash-Lite | 221 of 240 (final) | all 12 sheet answers right | 12.2 | 50.7 | +38.5 [+31.2 to +46.2] |
+| Gemini 3.5 Flash-Lite | 221 of 240 (final) | account valid | 19.5 | 84.6 | +65.2 [+60.3 to +70.3] |
+| Gemini 3.5 Flash-Lite | 221 of 240 (final) | fully right | 10.0 | 47.1 | +37.1 [+30.0 to +45.0] |
+| Gemini 3.5 Flash-Lite | 221 of 240 (final) | output tokens per item, median | 2,635 | 13,955 | |
+
+- Gemini 3.5 Flash-Lite, high: 221 of 240 items, final; owner stopped it here on 2026-11-25 after Google's prepaid credit ran out; world 100009 is missing. Differences use only the items answered in both runs.
 
 ## Snap lag
 

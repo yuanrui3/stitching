@@ -213,11 +213,18 @@ PAIRED = [("verdict correct", lambda r: r["verdict_correct"], lambda r: 1),
            and r["account_valid"], lambda r: 1)]
 
 
+STOPPED = {  # runs the owner chose to end short of the plan; reported as final, not interim
+    "s1-gemini-high": "owner stopped it here on 2026-11-25 after Google's prepaid credit ran out; "
+                      "world 100009 is missing",
+}
+
+
 def paired_section(triples, check, cols, extra=None, full=240):
     """Rows of (other run vs the medium/alone run) on the same items, paired by world."""
     P(f"| model | items | measure | {cols[0]} | {cols[1]} | difference |")
     P("|---|---|---|---|---|---|")
     found = False
+    notes = []
     for orun, brun, name in triples:
         cfg, orows = load(orun)
         if not orows:
@@ -226,7 +233,11 @@ def paired_section(triples, check, cols, extra=None, full=240):
         found = True
         pairs = [(alone_by.get(brun, {}).get(r["item_id"]), r) for r in orows]
         pairs = [{"case_id": o["case_id"], "a": b, "s": o} for b, o in pairs if b]
-        tag = f"{len(orows)} of {full}" + ("" if len(orows) >= full else " (interim)")
+        tag = f"{len(orows)} of {full}" + ("" if len(orows) >= full
+                                           else " (final)" if orun in STOPPED else " (interim)")
+        if orun in STOPPED:
+            notes.append(f"{name}, {cols[1]}: {len(orows)} of {full} items, final; {STOPPED[orun]}. "
+                         "Differences use only the items answered in both runs.")
         for label, f, den in PAIRED:
             def rate(rows, side, f=f, den=den):
                 d = sum(bool(den(p[side])) for p in rows)
@@ -242,6 +253,10 @@ def paired_section(triples, check, cols, extra=None, full=240):
     if not found:
         P("| – | 0 | not run yet | | | |")
     P("")
+    for n in notes:
+        P(f"- {n}")
+    if notes:
+        P("")
 
 
 def solver_extra(name, tag, srows, pairs):
