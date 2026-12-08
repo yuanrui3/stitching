@@ -18,6 +18,11 @@ sys.path.insert(0, str(ROOT))
 from stitch.liars import iter_items3  # noqa: E402
 from stitch.llm import call_cost  # noqa: E402
 from stitch.street import iter_items2  # noqa: E402
+from stitch.build import load_case  # noqa: E402
+from stitch.fragments import Fragment, compile_all  # noqa: E402
+from stitch.solver_tool import to_input  # noqa: E402
+from stitch.solver_tool3 import render_compact  # noqa: E402
+from stitch.world import World  # noqa: E402
 
 HAIKU, OPUS, GEMINI = "claude-haiku-5-5", "claude-opus-5-5", "gemini-3.5-flash-lite"
 
@@ -170,8 +175,8 @@ L.append(f"- Stages 2–3 as designed (both renderings, arm alone): **${s23_lo:,
 L.append(f"- Spent so far: ${claude_spent:.2f}. Project total if everything runs: "
          f"**${claude_spent + s1_lo + s23_lo:,.0f}–{claude_spent + s1_hi + s23_hi:,.0f}**, against the $100 cap "
          f"(${claude_spent + gemini_booked:.2f} is already booked, Gemini included).")
-L.append("- Not included: the with-solver arm at Stage 2 sizes. Its cost depends on the Gate 2 choice "
-         "of tool format (`reports/gate2_draft_costs.md`).\n")
+L.append("- Not included in these totals: the with-solver arm at Stage 2 sizes. It depends on Gate 2 "
+         "decision 2 and is priced in its own section below.\n")
 SCEN = [
     ("A. The full design", S1_FULL + S23_FULL),
     ("B. The full design with the Opus solver arm on plain items only (fits a cap raised to $200)",
@@ -199,6 +204,75 @@ L.append("Scenario C needs the ledger to count Gemini at its actual cost (it boo
 for name, keys in SCEN[1:]:
     L.append(f"- **{name.split('.')[0]}** runs: " + "; ".join(keys) + ".")
 L.append("")
+# ---- the with-solver arm at Stage 2 sizes ------------------------------------------------------
+# chars -> tokens for a translation, calibrated on Haiku's Stage 1 solver run: characters of the
+# perfect JSON translation against Haiku's extra output tokens (solver minus alone) on the same items
+alone = {json.loads(x)["item_id"]: json.loads(x) for x in
+         (ROOT / "runs" / "s1-haiku" / "scores.jsonl").read_text().splitlines() if x.strip()}
+cal_chars = cal_tokens = 0
+for x in (ROOT / "runs" / "s1-solver-haiku" / "scores.jsonl").read_text().splitlines():
+    if not x.strip():
+        continue
+    r = json.loads(x)
+    b = alone.get(r["item_id"])
+    if not b:
+        continue
+    cj = json.loads((ROOT / "data" / "stage1" / "test" / f"{r['case_id']}.json").read_text())
+    world, frags = load_case(cj)
+    cal_chars += len(json.dumps(to_input(world.case, compile_all(world.case, frags[:r["k"]]))))
+    cal_tokens += r["output_tokens"] - b["output_tokens"]
+CHARS_PER_TOKEN = cal_chars / cal_tokens if cal_tokens > 0 else 3.0
+
+sol = []          # one row per Stage 2 test item: size, style, prompt tokens, translation chars
+for pth in sorted((ROOT / "data" / "stage2" / "test").glob("*.json")):
+    cj = json.loads(pth.read_text())
+    case = World.from_json(cj["world"]).case
+    by_n = {sz["N"]: sz for sz in cj["sizes"]}
+    for it in iter_items2(cj):
+        frs = [Fragment.from_json(f) for f in by_n[it["size"]]["fragments"][:it["k"]]]
+        sol.append({"size": it["size"], "style": it["style"],
+                    "tin": tokens_from_chars(len(it["prompt"]), it["style"]),
+                    "json": len(json.dumps(to_input(case, compile_all(case, frs)))),
+                    "compact": sum(len(s) + 1 for s in render_compact(case, frs))})
+
+
+def solver_item(model, row, fmt, reasoning):
+    """Two turns: the model translates, the tool answers, the model replies (as measured on Stage 1)."""
+    tr = row[fmt] / CHARS_PER_TOKEN
+    out = tr + reasoning + ACCOUNT2
+    tin = 2 * row["tin"] + tr + 500
+    return call_cost(model, int(tin), 0, 0, int(out), batch=False), tr, out <= 32000
+
+
+L.append("## The with-solver arm at Stage 2 sizes\n")
+L.append(f"A translation costs about one token per {CHARS_PER_TOKEN:.2f} characters, calibrated on Haiku's "
+         "Stage 1 solver run (characters of the perfect JSON translation against Haiku's extra output "
+         "tokens on the same items). The compact format is the draft `solver3` (`stitch/solver_tool3.py`), "
+         "assumed to cost the same per character. Each item takes two turns: the prompt is sent twice, plus "
+         "the translation and the tool's answer. Output = translation + the model's own reasoning (Stage 1 "
+         "mean) + the 600-cell account. Multi-turn calls cannot use Batch. A turn's output is capped at "
+         "32,000 tokens (`max_tokens`).\n")
+L.append("| size | items | translation tokens, JSON | translation tokens, compact | JSON fits in 32K | compact fits in 32K | Haiku, compact | Opus, compact |")
+L.append("|---|---|---|---|---|---|---|---|")
+sol_cost = {}
+for size in (100, 300, 1000, 3000):
+    S = [r for r in sol if r["size"] == size]
+    h = [solver_item(HAIKU, r, "compact", hi_out) for r in S]
+    o = [solver_item(OPUS, r, "compact", op_out) for r in S]
+    j = [solver_item(HAIKU, r, "json", hi_out) for r in S]
+    sol_cost[size] = (sum(c for c, _, _ in h), sum(c for c, _, _ in o))
+    L.append(f"| {size:,} | {len(S)} | {statistics.mean(x for _, x, _ in j):,.0f} | "
+             f"{statistics.mean(x for _, x, _ in h):,.0f} | {sum(f for _, _, f in j)} of {len(S)} | "
+             f"{sum(f for _, _, f in h)} of {len(S)} | ${sol_cost[size][0]:,.2f} | ${sol_cost[size][1]:,.2f} |")
+rec_h = sum(sol_cost[s][0] for s in (100, 300, 1000))
+rec_o = sum(sol_cost[s][1] for s in (100, 300))
+L.append("")
+L.append(f"- **Gate 2 decision 2 as recommended** (compact format; Haiku and Gemini at 100–1,000 reports, "
+         f"Opus at 100–300; both renderings): Haiku ${rec_h:,.2f}, Opus ${rec_o:,.2f}, Gemini $0 on the free "
+         f"tier. Plain rendering only would roughly halve each.")
+L.append("- Where a translation does not fit in one 32,000-token turn, the model would have to split it "
+         "over several tool calls, which the draft tool does not support yet.\n")
+
 L.append("## What moves these numbers\n")
 L.append("- **The Opus solver arm is the largest Stage 1 item.** Each turn re-sends the prompt and the "
          "earlier turns (Haiku's solver items averaged 22.5K input tokens), and multi-turn calls cannot "

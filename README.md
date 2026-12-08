@@ -33,6 +33,7 @@ stitch/stats.py      cluster bootstrap over worlds, snap lag; Wilson, Beta-Binom
 stitch/labels.py     exploratory difficulty labels (proof level, propagation depth, posteriors)
 stitch/explore.py    exploratory scores (cost-matrix sheet, coherence, matched pairs)
 stitch/liar_labels.py  Stage 3 witness conflicts (minimal conflicting sets, blame, routes)
+stitch/solver_tool3.py DRAFT compact solve-tool format (not used by any run; Gate 2)
 scripts/             one command per artefact
 runs/                model answers, scores, summaries; calls.jsonl is the cost ledger
 docs/casefiles/      readable case files with solver answers
@@ -63,6 +64,7 @@ python -m venv .venv && .venv\Scripts\pip install -r requirements.txt
 # cost projection and translation losses (CPU only)
 .venv\Scripts\python scripts/project_costs.py        # reports/cost_projection.md
 .venv\Scripts\python scripts/translation_drops.py    # reports/translation_drops.md
+.venv\Scripts\python scripts/sheet_difficulty.py     # reports/sheet_difficulty.md
 
 # exploratory, CPU only (not pre-registered): labels, extra scores, intervals, models
 .venv\Scripts\python scripts/explore_stage1.py --run s1-haiku

@@ -47,7 +47,7 @@ Opus figures below come from a 12-item dev probe (`pilot-opus-probe`), the only 
 - Finishing Stage 1 (without the optional row): **$73–98**
 - Stages 2–3 as designed (both renderings, arm alone): **$74–100**
 - Spent so far: $5.97. Project total if everything runs: **$153–203**, against the $100 cap ($33.69 is already booked, Gemini included).
-- Not included: the with-solver arm at Stage 2 sizes. Its cost depends on the Gate 2 choice of tool format (`reports/gate2_draft_costs.md`).
+- Not included in these totals: the with-solver arm at Stage 2 sizes. It depends on Gate 2 decision 2 and is priced in its own section below.
 
 ## Scenarios (Claude only, arm alone in Stages 2–3)
 
@@ -63,6 +63,20 @@ Scenario C needs the ledger to count Gemini at its actual cost (it books $27.72 
 
 - **B** runs: Opus grid, alone; Opus solver arm, plain only (120 + 12 probe); Opus effort check (high), alone; Haiku effort check (high), alone; Haiku, alone, both renderings; Opus, alone, both renderings; Haiku, alone; Opus, alone.
 - **C** runs: Opus grid, alone; Opus solver arm, plain, offsets −1 and 0 (60 + 12 probe); Opus effort check (high), plain only; Haiku effort check (high), alone; Haiku, alone, both renderings; Opus, alone, plain only, sizes up to 1,000; Haiku, alone; Opus, alone, plain only.
+
+## The with-solver arm at Stage 2 sizes
+
+A translation costs about one token per 2.57 characters, calibrated on Haiku's Stage 1 solver run (characters of the perfect JSON translation against Haiku's extra output tokens on the same items). The compact format is the draft `solver3` (`stitch/solver_tool3.py`), assumed to cost the same per character. Each item takes two turns: the prompt is sent twice, plus the translation and the tool's answer. Output = translation + the model's own reasoning (Stage 1 mean) + the 600-cell account. Multi-turn calls cannot use Batch. A turn's output is capped at 32,000 tokens (`max_tokens`).
+
+| size | items | translation tokens, JSON | translation tokens, compact | JSON fits in 32K | compact fits in 32K | Haiku, compact | Opus, compact |
+|---|---|---|---|---|---|---|---|
+| 100 | 120 | 8,626 | 1,652 | 120 of 120 | 120 of 120 | $0.75 | $19.66 |
+| 300 | 120 | 27,294 | 5,002 | 56 of 120 | 120 of 120 | $1.17 | $36.37 |
+| 1,000 | 120 | 91,094 | 16,807 | 0 of 120 | 100 of 120 | $5.95 | $95.20 |
+| 3,000 | 120 | 273,111 | 51,226 | 0 of 120 | 0 of 120 | $34.57 | $266.18 |
+
+- **Gate 2 decision 2 as recommended** (compact format; Haiku and Gemini at 100–1,000 reports, Opus at 100–300; both renderings): Haiku $7.87, Opus $56.03, Gemini $0 on the free tier. Plain rendering only would roughly halve each.
+- Where a translation does not fit in one 32,000-token turn, the model would have to split it over several tool calls, which the draft tool does not support yet.
 
 ## What moves these numbers
 
