@@ -68,18 +68,29 @@ def estimate_tokens(text: str) -> int:
 class Ledger:
     """Append-only JSONL ledger with cap enforcement. Thread-safe within one process."""
 
-    def __init__(self, path: str | os.PathLike, caps: dict = CAPS):
+    def __init__(self, path: str | os.PathLike, caps: dict = CAPS, group: set | None = None,
+                 group_cap: float | None = None):
+        """group / group_cap: an extra hard cap on everything ever booked by the runs named in
+        `group` (all rows with that "run"), plus what this process has in flight. Every
+        reservation made through this ledger counts toward it, so the process must be one of
+        those runs. Used to hold a spending round to an owner-set limit."""
         self.path = pathlib.Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.caps = dict(caps)
         self._lock = threading.Lock()
         self._pending = {"pilot": 0.0, "project": 0.0}
         self._spent = {"pilot": 0.0, "project": 0.0}
+        self.group = set(group or ())
+        self.group_cap = group_cap
+        self._gspent = 0.0
+        self._gpending = 0.0
         if self.path.exists():
             for line in self.path.read_text(encoding="utf-8").splitlines():
                 if line.strip():
                     row = json.loads(line)
                     self._add(row["phase"], row["cost_usd"], self._spent)
+                    if row.get("run") in self.group:
+                        self._gspent += row["cost_usd"]
         self._lockfile = self.path.with_suffix(".lock")
         try:
             fd = os.open(self._lockfile, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
@@ -100,6 +111,10 @@ class Ledger:
         with self._lock:
             return dict(self._spent)
 
+    def group_spent(self) -> float:
+        with self._lock:
+            return self._gspent
+
     def reserve(self, phase: str, usd: float, force: bool = False) -> float:
         """Reserve a call's worst case. force=True skips the cap check: only for money that
         is already committed (a batch created by an earlier process whose results are
@@ -114,19 +129,29 @@ class Ledger:
                     raise BudgetExceeded(
                         f"{cap} cap ${self.caps[cap]:.2f}: spent ${self._spent[cap]:.4f}, "
                         f"in flight ${self._pending[cap]:.4f}, next call up to ${usd:.4f}")
+            if (not force and self.group_cap is not None
+                    and self._gspent + self._gpending + usd > self.group_cap):
+                raise BudgetExceeded(
+                    f"spending cap ${self.group_cap:.2f} for runs {sorted(self.group)}: spent "
+                    f"${self._gspent:.4f}, in flight ${self._gpending:.4f}, next call up to ${usd:.4f}")
             self._add(phase, usd, self._pending)
+            self._gpending += usd
             return usd
 
     def release(self, phase: str, usd: float):
         """Drop a reservation for a request that was never sent."""
         with self._lock:
             self._add(phase, -usd, self._pending)
+            self._gpending -= usd
 
     def headroom(self, phase: str) -> float:
         """How much more may be reserved for this phase before a cap is hit."""
         with self._lock:
             caps = ("pilot", "project") if phase == "pilot" else ("project",)
-            return min(self.caps[c] - self._spent[c] - self._pending[c] for c in caps)
+            room = min(self.caps[c] - self._spent[c] - self._pending[c] for c in caps)
+            if self.group_cap is not None:
+                room = min(room, self.group_cap - self._gspent - self._gpending)
+            return room
 
     def settle(self, phase: str, reserved: float, row: dict):
         row = {"ts": _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="seconds"),
@@ -134,6 +159,9 @@ class Ledger:
         with self._lock:
             self._add(phase, -reserved, self._pending)
             self._add(phase, row["cost_usd"], self._spent)
+            self._gpending -= reserved
+            if row.get("run") in self.group:
+                self._gspent += row["cost_usd"]
             with self.path.open("a", encoding="utf-8") as f:
                 f.write(json.dumps(row, sort_keys=True) + "\n")
                 f.flush()

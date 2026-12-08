@@ -177,3 +177,43 @@ def test_batch_chunks_under_the_cap_and_resumes(tmp_path):
     assert len(fake.messages.batches.created) == 2        # the old batch plus one new one
     assert br.open_items() == set()
     led.close()
+
+
+def test_spending_cap_covers_named_runs_across_processes(tmp_path):
+    path = tmp_path / "calls.jsonl"
+    rows = [{"phase": "stage1", "run": "a", "cost_usd": 0.50}, {"phase": "stage1", "run": "b", "cost_usd": 0.30},
+            {"phase": "stage1", "run": "other", "cost_usd": 5.0}]
+    path.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    led = llm.Ledger(path, group={"a", "b"}, group_cap=1.0)
+    assert abs(led.group_spent() - 0.80) < 1e-9                 # "other" does not count
+    r = led.reserve("stage1", 0.15)
+    with pytest.raises(llm.BudgetExceeded):
+        led.reserve("stage1", 0.10)                              # 0.80 + 0.15 + 0.10 > 1.00
+    assert abs(led.headroom("stage1") - 0.05) < 1e-9
+    led.settle("stage1", r, {"run": "a", "cost_usd": 0.12})
+    assert abs(led.group_spent() - 0.92) < 1e-9 and abs(led.headroom("stage1") - 0.08) < 1e-9
+    led.reserve("stage1", 0.5, force=True)                       # already-committed money is booked
+    assert led.headroom("stage1") < 0
+    led.close()
+    led = llm.Ledger(path)                                       # no group: only the usual caps
+    assert led.headroom("stage1") > 50
+    led.close()
+
+
+def test_batch_stops_at_the_spending_cap(tmp_path):
+    from stitch import batch
+    reqs = _batch_requests(8, model="claude-opus-5-5", max_tokens=4000)
+    w = batch.worst_case(reqs["i0"])
+    cap = 2.5 * w
+    led = llm.Ledger(tmp_path / "calls.jsonl", group={"t"}, group_cap=cap)
+    fake = llm.FakeClient(lambda prompt: "{}")
+    br = batch.BatchRunner(fake, led, phase="stage1", run="t", model="claude-opus-5-5",
+                           effort="medium", max_tokens=4000, state_path=tmp_path / "b.jsonl",
+                           poll=0, log=lambda m: None)
+    got = []
+    with pytest.raises(llm.BudgetExceeded):
+        for x in br.run(reqs, done=set()):
+            got.append(x)
+    assert 2 <= len(got) < 8                                      # some ran, then the cap stopped it
+    assert led.group_spent() <= cap
+    led.close()

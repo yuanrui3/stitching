@@ -69,6 +69,10 @@ def main():
     ap.add_argument("--batch", action="store_true", help="use the Message Batches API")
     ap.add_argument("--poll", type=float, default=30.0, help="seconds between batch status checks")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--spend-cap", type=float, default=None,
+                    help="hard cap in USD on everything ever booked by the runs in --cap-runs")
+    ap.add_argument("--cap-runs", default=None,
+                    help="comma-separated runs the --spend-cap covers (default: this run only)")
     a = ap.parse_args()
     if a.batch and a.model.startswith("gemini"):
         sys.exit("--batch is for Claude models only")
@@ -142,7 +146,14 @@ def main():
         client = llm.FakeClient(lambda prompt: json.dumps(ceil(prompt)))
     else:
         client = llm.make_client(a.model)
-    ledger = llm.Ledger(base / "calls.jsonl")
+    cap_runs = set(a.cap_runs.split(",")) if a.cap_runs else {a.run}
+    if a.spend_cap is not None and a.run not in cap_runs:
+        sys.exit(f"--cap-runs must include this run ({a.run})")
+    ledger = llm.Ledger(base / "calls.jsonl", group=cap_runs if a.spend_cap is not None else None,
+                        group_cap=a.spend_cap)
+    if a.spend_cap is not None:
+        print(f"spending cap ${a.spend_cap:.2f} on runs {sorted(cap_runs)}: "
+              f"${ledger.group_spent():.4f} already booked", flush=True)
     print(f"spent so far: pilot ${ledger.spent()['pilot']:.4f}, project ${ledger.spent()['project']:.4f}")
 
     stop = threading.Event()
