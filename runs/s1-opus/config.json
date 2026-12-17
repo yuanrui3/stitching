@@ -1,0 +1,20 @@
+{
+  "run": "s1-opus",
+  "phase": "stage1",
+  "stage": 1,
+  "arm": "alone",
+  "model": "claude-opus-5-5",
+  "effort": "medium",
+  "split": "test",
+  "seeds": "100000-100029",
+  "widths": "1,2,3",
+  "styles": "plain,formal",
+  "offsets": null,
+  "max_tokens": 32000,
+  "prompt_version": "p1",
+  "structured_output": true,
+  "mode": "batch",
+  "dry_run": false,
+  "sdk": "2.8.0",
+  "git_commit": "ed27e245ca26207e3c808a546fd7261bb16473b0"
+}

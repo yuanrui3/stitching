@@ -179,12 +179,16 @@ L.append("- Not included in these totals: the with-solver arm at Stage 2 sizes. 
          "decision 2 and is priced in its own section below.\n")
 SCEN = [
     ("A. The full design", S1_FULL + S23_FULL),
-    ("B. The full design with the Opus solver arm on plain items only (fits a cap raised to $200)",
+    ("B. The full design with the Opus solver arm on plain items only",
      ["Opus grid, alone", "Opus solver arm, plain only (120 + 12 probe)", "Opus effort check (high), alone",
       "Haiku effort check (high), alone"] + S23_FULL),
-    ("C. Trimmed to fit the $100 cap (Gemini counted at its actual $0)",
+    ("C. Trimmed on Opus's extra checks and formal items (Gemini counted at its actual $0)",
      ["Opus grid, alone", "Opus solver arm, plain, offsets −1 and 0 (60 + 12 probe)",
       "Opus effort check (high), plain only", "Haiku effort check (high), alone",
+      "Haiku, alone, both renderings", "Opus, alone, plain only, sizes up to 1,000",
+      "Haiku, alone", "Opus, alone, plain only"]),
+    ("D. As C, without the Opus solver arm in Stage 1 (Gemini counted at its actual $0)",
+     ["Opus grid, alone", "Opus effort check (high), plain only", "Haiku effort check (high), alone",
       "Haiku, alone, both renderings", "Opus, alone, plain only, sizes up to 1,000",
       "Haiku, alone", "Opus, alone, plain only"]),
 ]
@@ -199,7 +203,7 @@ for name, keys in SCEN:
     hi = sum(R[k][4] for k in keys)
     L.append(f"| {name} | ${lo:,.0f}–{hi:,.0f} | ${claude_spent + lo:,.0f}–{claude_spent + hi:,.0f} |")
 L.append("")
-L.append("Scenario C needs the ledger to count Gemini at its actual cost (it books $"
+L.append("Scenarios C and D need the ledger to count Gemini at its actual cost (it books $"
          f"{gemini_booked:.2f} at paid-tier prices today); otherwise the cap check stops it partway.\n")
 for name, keys in SCEN[1:]:
     L.append(f"- **{name.split('.')[0]}** runs: " + "; ".join(keys) + ".")
