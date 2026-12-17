@@ -1,21 +1,21 @@
 # Gate 2 (draft)
 
-Status: draft, updated 2026-12-17 after round 1 of Claude spending. Per the brief, Gate 2 is `reports/stage1.md` plus projected Stage 2–3 costs; then work stops until the owner approves. No model has seen a Stage 2 or Stage 3 item.
+Status: ready for the owner's decision, 2026-12-17. Per the brief, Gate 2 is `reports/stage1.md` plus projected Stage 2–3 costs; then work stops until the owner approves. No model has seen a Stage 2 or Stage 3 item.
 
-**Missing before this can be final:**
-- the rest of the Opus grid: 1,150 of 1,432 items are done, and the remaining 282 cost about $6–7;
-- Opus's solver arm and effort check, if kept (section 2).
+**Stage 1 is complete within the budget.**
+- **Done:** the full grid for all three models (1,432 items each, 30 worlds per cell); the solver arm for Haiku and Gemini; the effort check for Haiku and for Gemini (221 of 240 items).
+- **Not run, for lack of budget:** Opus's solver arm and Opus's effort check. Opus is at the ceiling with Haiku, and the solver did not change Haiku's results, so these are the Stage 1 pieces that would have told us least.
 
-Haiku's effort check is done. Everything else for Stage 1 is done too.
-
-## 1. Stage 1 so far
+## 1. Stage 1 results
 
 The full findings are at the top of [`reports/stage1.md`](stage1.md). In short:
 
-- **Haiku is at the ceiling** (99% verdicts, 95% full sheets), so predictions 1, 2 and 4 fail for want of movement.
-- **Opus is at the ceiling too** on its first 1,150 items (99% verdicts, 95% full sheets, 99% valid accounts). Stage 1 does not separate the two Claude models.
+- **Both Claude models are at the ceiling.**
+  - Haiku: 99% verdicts, 95% full sheets, 99% valid accounts.
+  - Opus: 99% verdicts, 96% full sheets, 99% valid accounts.
+  - Stage 1 does not separate them. Predictions 1, 2 and 4 mostly fail for want of movement; prediction 4 holds for Opus (+0.3 points).
 - **Thinking harder helps Haiku only a little:** fully right 94.2% → 96.7% (+2.5 points [+0.8, +4.6]).
-- **Gemini at default effort is far from it** (36% verdicts). It over-claims before the snap point on 78% of items, and often names suspects the reports already rule out.
+- **Gemini at default effort is far from the ceiling** (36% verdicts). It over-claims before the snap point on 78% of items, and often names suspects the reports already rule out.
 - **Proof depth explains the difficulty better than erasure width does.**
 - **Gemini's two levers are large:**
   - more thinking (`high`): verdicts 33% → 82%;
@@ -23,36 +23,40 @@ The full findings are at the top of [`reports/stage1.md`](stage1.md). In short:
 - **The solver does nothing for Haiku** (94% → 94%).
 - **Translations into the tool lose few reports, but those few decide the errors:** fully right 99% (Haiku) and 93% (Gemini) when the translation preserves the answers, against 44% and 30% when it doesn't.
 
-## 2. Money comes first, and it now affects Stage 1 too
+## 2. Money
 
 From [`reports/cost_projection.md`](cost_projection.md), generated from measured runs:
 
-- **Spent so far:**
-  - Claude: $32.35 charged ($26.38 of it in round 1).
+- **Spent:**
+  - Claude: $38.66 charged (round 1 $26.38; finishing the Opus grid $6.32).
   - Gemini: $27.72 booked at paid-tier prices. The actual charge is $0 on the free tier, plus whatever Google's prepaid credit covered on 2026-11-25.
-- **Opus costs more than the probe suggested.** Measured on 1,150 test items, Opus writes 1,529 output tokens per item on average, not the probe's 899.
-- **Finishing Stage 1 as planned costs $61–81 of Claude.** The Opus solver arm alone is $45–53: each turn re-sends the prompt, and multi-turn calls cannot use the half-price Batch API.
-- **The full project would cost $174–235 of Claude**, against a $100 cap that the ledger already counts at $60.07 (Gemini included).
+- **Left:** about $3.68 of the owner's Claude credit.
+- **Cost of the design as written:** Stages 2–3 would cost $81–122 of Claude (both renderings, arm alone). Opus writes 1,529 output tokens per item on average, against the 899 its 12-item probe suggested.
 
 | scenario | Claude total for the project |
 |---|---|
-| A. The full design | $174–235 |
-| B. The full design with the Opus solver arm on plain items only | $152–210 (over $200 at the high end) |
-| C. Trimmed: the Opus solver arm on 60 plain items; Opus Stage 2 plain only up to 1,000 reports; Opus Stage 3 plain only; Haiku in full | $83–111 (no longer fits $100 at the high end) |
-| D. As C, without the Opus solver arm in Stage 1 | $70–96 (fits $100 if Gemini is counted at its actual $0) |
+| A. The full design | $174–234 |
+| B. The full design with the Opus solver arm on plain items only | $152–209 |
+| C. Trimmed: Opus Stage 2 plain only up to 1,000 reports; Opus Stage 3 plain only; Haiku in full | $83–109 |
+| D. As C, without the Opus solver arm in Stage 1 | $70–94 |
+| **E. Haiku only in Stages 2–3** (Stage 3 in full; Stage 2 plain, up to 1,000 reports); Gemini free; no more Opus | **$40–41** (new spend about $1.40–2.50) |
 
-All four keep the full Opus Stage 1 grid and Haiku's full Stage 2–3 design.
+**Only E fits the money that is left.** What E gives up:
+- **No top model after Stage 1.** Stages 2–3 test Haiku and Gemini only.
+- **No Haiku at 3,000 reports.** Those prompts fall in Haiku's 5× long-prompt price tier (about $2.20–3.00 more for plain). So prediction 3, which compares 100 with 3,000 reports, could be judged for Gemini alone, and only if its free tier still works.
+- **Haiku's Stage 2 is plain rendering only.** The rendering dial stays tested in Stage 1, in Stage 3, and on Gemini in Stage 2.
+- **Stage 2's with-solver arm is Gemini only.** Haiku's would cost about $8 even in the compact format (decision 2), so prediction 3's "flat with the solver" part would also rest on Gemini.
 
 **Recommendation:**
-- **Finish the Opus grid next** (282 items, about $6–7 by Batch). It is in every scenario.
-- **Then choose:**
-  - B, if the cap can rise to about $210;
-  - D, if the $100 cap stands. D also needs the ledger to count Gemini at its actual cost; today it books paid-tier prices. Dropping the Opus solver arm loses the least. Opus is at the ceiling like Haiku, and the solver did not change Haiku's results.
+- With no more money: E, with Gemini's Stage 2–3 on the free tier.
+  - Check AI Studio first. Google refused calls on 2026-11-25 because its prepaid credit ran out.
+  - Count Gemini at its actual $0 in the ledger, which today books $27.72 at paid-tier prices against the $100 cap.
+- If more credit comes later: D (about $32–56 more) restores Opus in Stages 2–3.
 
 **Owner decisions:**
-- **(a)** the cap: $100, $200, or about $210 for scenario B in full;
+- **(a)** scenario E, or more money for D or B;
 - **(b)** whether Gemini counts at its actual cost;
-- **(c)** scenario A, B, C or D.
+- **(c)** which of the design decisions below to adopt.
 
 ## 3. Design decisions for Stages 2–3
 

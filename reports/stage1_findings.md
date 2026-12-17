@@ -1,10 +1,11 @@
-## Findings so far (Haiku and Gemini complete; Opus 1,150 of 1,432)
+## Findings (the full grid for all three models)
 
-Hand-written on 2026-11-25, updated 2026-12-17 after round 1 of Claude spending. Every number below is in the generated tables of this report, in `runs/<run>/explore.md` or in `reports/translation_drops.md`. Opus's numbers are interim: they cover 24 of the 30 test worlds and 6 items of a 25th.
+Hand-written on 2026-11-25, updated 2026-12-17 when Opus's grid was completed. Every number below is in the generated tables of this report, in `runs/<run>/explore.md` or in `reports/translation_drops.md`. Opus has no solver arm or effort check; the budget did not cover them.
 
 0. **Opus is at the ceiling as well.**
-   - On its first 1,150 items, Opus gets 99% of verdicts right, 95% of items with all 12 sheet answers right, and 99% of accounts valid, level with Haiku.
-   - Formal rendering makes no difference to it (+0.2 points [−0.5, +1.0]).
+   - Opus gets 99% of verdicts right, 96% of items with all 12 sheet answers right, and 99% of accounts valid, level with Haiku. Its verdicts are right from the snap point onwards in 179 of 180 case-and-rendering sequences.
+   - Formal rendering makes no difference to it (+0.3 points [−0.3, +1.0]), so prediction 4 holds for Opus.
+   - Prediction 1 holds for Opus's sheet only on rates of about 1%, so it says little. Prediction 2 fails for Opus as for the others.
    - Stage 1 therefore separates Gemini from the Claude models, but not the two Claude models from each other.
    - Thinking harder (`high`) moves Haiku only a little: fully right 94.2% → 96.7% (+2.5 points [+0.8, +4.6]), with a median of 5,552 output tokens against 4,408.
 
@@ -39,4 +40,4 @@ Hand-written on 2026-11-25, updated 2026-12-17 after round 1 of Claude spending.
    - The losses are concentrated. Haiku drops whole blocks of reports in a few items; Gemini loses only plain-English absences ("nobody was in X").
    - When a translation preserves the answers, the models are fully right 99% (Haiku) and 93% (Gemini) of the time; when it does not, 44% and 30%. This is the mechanism behind prediction 3, which Stage 2 tests at scale.
 
-Still to run on Claude credit: the last 282 items of the Opus grid, and Opus's solver arm and effort check if the chosen budget scenario keeps them. Projected costs are in `reports/cost_projection.md`.
+Not run for lack of budget: Opus's solver arm and Opus's effort check. Projected costs are in `reports/cost_projection.md`.

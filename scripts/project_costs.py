@@ -133,7 +133,7 @@ for model, name, lo_o, hi_o in ((HAIKU, "Haiku", hi_out + ACCOUNT2, 3 * hi_out +
                  f"output {lo_o:,.0f}–{hi_o:,.0f} tokens (Stage 1 mean, up to {3 if model == HAIKU else 5}×, plus the 600-cell account)"))
     n, lo, hi = stage2_cost(model, lo_o, hi_o, True, style="plain")
     rows.append(("2", f"{name}, alone, plain only", n, lo, hi, "same, plain rendering only"))
-    if model == OPUS:
+    if True:   # both models: plain rendering, without the 3,000-report haystacks
         n, lo, hi = stage2_cost(model, lo_o, hi_o, True, sizes={100, 300, 1000}, style="plain")
         rows.append(("2", f"{name}, alone, plain only, sizes up to 1,000", n, lo, hi,
                      "same, without the 3,000-report haystacks"))
@@ -191,6 +191,8 @@ SCEN = [
      ["Opus grid, alone", "Opus effort check (high), plain only", "Haiku effort check (high), alone",
       "Haiku, alone, both renderings", "Opus, alone, plain only, sizes up to 1,000",
       "Haiku, alone", "Opus, alone, plain only"]),
+    ("E. What about $4 buys: Haiku only in Stages 2–3 (Stage 3 in full; Stage 2 plain, up to 1,000 reports); Gemini free; no more Opus",
+     ["Haiku, alone, plain only, sizes up to 1,000", "Haiku, alone"]),
 ]
 L.append("## Scenarios (Claude only, arm alone in Stages 2–3)\n")
 L.append("Every scenario keeps the full Opus Stage 1 grid, every dial in Stage 1, and Haiku's full "

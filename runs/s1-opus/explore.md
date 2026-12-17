@@ -1,6 +1,6 @@
 # Run `s1-opus`: exploratory Stage 1 measures
 
-model `claude-opus-5-5`, arm `alone`, split `test`; 1150 items from 25 worlds. **Exploratory**: added 2026-11-19, after the predictions in PLAN.md were fixed; none of this is a pre-registered test (those are in `summary.md`). Labels come from the case files only (`stitch/labels.py`); the reasoning is in `reports/math_notes.md`. Cells: % [95% CI], CIs resample worlds, unless a table says otherwise.
+model `claude-opus-5-5`, arm `alone`, split `test`; 1432 items from 30 worlds. **Exploratory**: added 2026-11-19, after the predictions in PLAN.md were fixed; none of this is a pre-registered test (those are in `summary.md`). Labels come from the case files only (`stitch/labels.py`); the reasoning is in `reports/math_notes.md`. Cells: % [95% CI], CIs resample worlds, unless a table says otherwise.
 
 ## A. How the case settles (from the case files, no model output)
 
@@ -8,9 +8,9 @@ A case settles by **single** reports if each non-culprit is ruled out by some on
 
 | width | cases | single | combination | mean amplification |
 |---|---|---|---|---|
-| 1 | 25 | 24 | 1 | 1.02 |
-| 2 | 24 | 4 | 20 | 2.27 |
-| 3 | 24 | 6 | 18 | 1.66 |
+| 1 | 30 | 29 | 1 | 1.02 |
+| 2 | 30 | 4 | 26 | 2.21 |
+| 3 | 30 | 7 | 23 | 1.70 |
 
 ## A1. Verdict after the snap point, by how the case settles
 
@@ -29,10 +29,11 @@ A case settles by **single** reports if each non-culprit is ruled out by some on
 |---|---|
 | level 0 | 100 [99–100] |
 | level 1 | 100 [100–100] |
+| level 2 | 100 [100–100] |
 | depth 0-1 | 100 [100–100] |
 | depth 2-3 | 100 [100–100] |
 | depth 4-6 | 100 [100–100] |
-| depth 7+ | 99 [95–100] |
+| depth 7+ | 99 [96–100] |
 | depth none | 100 [100–100] |
 
 ## A3. Settled sheet statements by unit-propagation depth and width
@@ -49,11 +50,11 @@ Depth = rounds of unit propagation before the fact appears; "none" = unit propag
 | width 2, depth 0-1 | 100 [100–100] | 0 [0–0] | 0 [0–0] |
 | width 2, depth 2-3 | 100 [99–100] | 0 [0–1] | 0 [0–0] |
 | width 2, depth 4-6 | 100 [100–100] | 0 [0–0] | 0 [0–0] |
-| width 2, depth 7+ | 99 [98–100] | 1 [0–2] | 0 [0–0] |
+| width 2, depth 7+ | 100 [98–100] | 0 [0–2] | 0 [0–0] |
 | width 2, depth none | 100 [100–100] | 0 [0–0] | 0 [0–0] |
 | width 3, depth 0-1 | 100 [100–100] | 0 [0–0] | 0 [0–0] |
 | width 3, depth 2-3 | 99 [98–100] | 1 [0–2] | 0 [0–0] |
-| width 3, depth 4-6 | 98 [96–99] | 2 [1–4] | 0 [0–0] |
+| width 3, depth 4-6 | 98 [97–99] | 2 [1–3] | 0 [0–0] |
 | width 3, depth 7+ | 99 [98–100] | 1 [0–2] | 0 [0–0] |
 | width 3, depth none | 99 [98–100] | 1 [0–2] | 0 [0–0] |
 
@@ -63,7 +64,7 @@ Depth = rounds of unit propagation before the fact appears; "none" = unit propag
 |---|---|---|---|
 | level 0 | 100 [100–100] | 0 [0–0] | 0 [0–0] |
 | level 1 | 100 [99–100] | 0 [0–1] | 0 [0–0] |
-| level 2 | 94 [70–100] | 6 [0–30] | 0 [0–0] |
+| level 2 | 95 [85–100] | 5 [0–15] | 0 [0–0] |
 
 ## B1. Verdict over-claim before the snap point, by the leading suspect's share of accounts
 
@@ -73,7 +74,7 @@ p_max = share of consistent accounts in which the most likely suspect is the cul
 |---|---|
 | p_max 0–0.5 | 0 [0–0] |
 | p_max 0.5–0.8 | 1 [0–3] |
-| p_max 0.8–1.01 | 2 [0–9] |
+| p_max 0.8–1.01 | 2 [0–8] |
 
 ## B2. What a pre-snap over-claim names, and whether the model's own account is valid
 
@@ -81,10 +82,10 @@ A named suspect who is still possible, with a valid account, fits "found one acc
 
 | named | over-claims | own account valid | own account invalid or malformed |
 |---|---|---|---|
-| most likely | 6 | 6 | 0 |
+| most likely | 7 | 7 | 0 |
 | possible, not most likely | 0 | 0 | 0 |
 | ruled out | 0 | 0 | 0 |
-| all | 6 | 6 | 0 |
+| all | 7 | 7 | 0 |
 
 ## B3. Sheet over-claim on open statements, by how close the statement is to settled
 
@@ -92,9 +93,9 @@ p = share of consistent accounts in which the statement is true. "As the likelie
 
 | group | over-claim | …as the likelier side |
 |---|---|---|
-| min(p, 1−p) 0–0.1 | 1 [0–3] | 1 [0–3] |
+| min(p, 1−p) 0–0.1 | 1 [0–2] | 1 [0–2] |
 | min(p, 1−p) 0.1–0.3 | 1 [0–1] | 1 [0–1] |
-| min(p, 1−p) 0.3–0.51 | 1 [0–2] | 1 [0–2] |
+| min(p, 1−p) 0.3–0.51 | 1 [0–1] | 1 [0–1] |
 
 ## C. Matched pairs: offsets −1 and 0 (they differ by one report)
 
@@ -103,7 +104,7 @@ A pair counts only if "undetermined" at −1 and the culprit at 0 are both given
 | group | −1 right | 0 right | both right |
 |---|---|---|---|
 | width 1 | 100 [100–100] | 100 [100–100] | 100 [100–100] |
-| width 2 | 98 [94–100] | 100 [100–100] | 98 [94–100] |
+| width 2 | 98 [95–100] | 100 [100–100] | 98 [95–100] |
 | width 3 | 100 [100–100] | 100 [100–100] | 100 [100–100] |
 | all | 99 [98–100] | 100 [100–100] | 99 [98–100] |
 
@@ -113,10 +114,10 @@ Accounts only disappear as reports arrive, so a culprit named at one offset must
 
 | width | case × rendering sequences | with a withdrawn culprit | items with a checkable account | sheet answers contradicted by own account | verdicts contradicted by own account |
 |---|---|---|---|---|---|
-| 1 | 50 | 0 | 382 | 0 of 3161 | 0 of 192 |
-| 2 | 48 | 0 | 384 | 0 of 3155 | 0 of 195 |
-| 3 | 48 | 3 | 384 | 0 of 3189 | 0 of 194 |
-| all | 146 | 3 | 1150 | 0 of 9505 | 0 of 581 |
+| 1 | 60 | 0 | 472 | 0 of 3936 | 0 of 240 |
+| 2 | 60 | 0 | 480 | 0 of 3973 | 0 of 243 |
+| 3 | 60 | 4 | 480 | 0 of 3999 | 0 of 243 |
+| all | 180 | 4 | 1432 | 0 of 11908 | 0 of 726 |
 
 ## E. Certainty sheet under a cost matrix (mean per statement)
 
@@ -124,12 +125,12 @@ Accounts only disappear as reports arrive, so a culprit named at one offset must
 
 | group | accuracy | cost score, k=1 | cost score, k=2 | all-open baseline |
 |---|---|---|---|---|
-| width 1 | 1.00 [1.00–1.00] | 1.00 [1.00–1.00] | 1.00 [0.99–1.00] | 0.31 [0.29–0.33] |
-| width 2 | 1.00 [0.99–1.00] | 0.99 [0.99–1.00] | 0.99 [0.98–0.99] | 0.32 [0.29–0.35] |
+| width 1 | 1.00 [1.00–1.00] | 1.00 [1.00–1.00] | 1.00 [0.99–1.00] | 0.31 [0.28–0.33] |
+| width 2 | 1.00 [0.99–1.00] | 0.99 [0.99–1.00] | 0.99 [0.98–0.99] | 0.31 [0.29–0.34] |
 | width 3 | 0.99 [0.99–1.00] | 0.99 [0.99–0.99] | 0.99 [0.98–0.99] | 0.30 [0.28–0.33] |
-| before snap | 1.00 [0.99–1.00] | 0.99 [0.99–1.00] | 0.99 [0.99–0.99] | 0.35 [0.34–0.36] |
-| from snap | 1.00 [0.99–1.00] | 0.99 [0.99–1.00] | 0.99 [0.99–1.00] | 0.28 [0.24–0.30] |
-| all | 1.00 [0.99–1.00] | 0.99 [0.99–1.00] | 0.99 [0.99–0.99] | 0.31 [0.29–0.33] |
+| before snap | 1.00 [0.99–1.00] | 0.99 [0.99–1.00] | 0.99 [0.99–0.99] | 0.34 [0.33–0.35] |
+| from snap | 1.00 [0.99–1.00] | 0.99 [0.99–1.00] | 0.99 [0.99–1.00] | 0.27 [0.24–0.30] |
+| all | 1.00 [0.99–1.00] | 0.99 [0.99–1.00] | 0.99 [0.99–0.99] | 0.31 [0.29–0.32] |
 
 ## F. Three intervals for the headline measures
 
@@ -137,22 +138,22 @@ Cluster bootstrap over worlds (pre-registered); Wilson at the effective sample s
 
 | measure | group | estimate | cluster bootstrap | Wilson, effective n | n → n_eff (ICC) | Beta-Binomial |
 |---|---|---|---|---|---|---|
-| verdict correct | width 1 | 100.0 | [100.0–100.0] | [99.0–100.0] | 382 → 382 (0.000) | 98.8 [91.7–99.9] |
-| verdict correct | width 2 | 99.2 | [97.7–100.0] | [95.7–99.9] | 384 → 128 (0.133) | 97.8 [89.1–99.7] |
-| verdict correct | width 3 | 99.0 | [97.1–100.0] | [95.8–99.7] | 384 → 157 (0.096) | 97.3 [89.1–99.5] |
-| verdict correct | all | 99.4 | [98.4–100.0] | [97.9–99.8] | 1150 → 350 (0.051) | 97.8 [90.0–99.7] |
-| all 12 sheet answers right | width 1 | 98.7 | [97.2–100.0] | [96.3–99.5] | 382 → 239 (0.042) | 97.3 [89.1–99.3] |
-| all 12 sheet answers right | width 2 | 95.3 | [92.7–97.7] | [92.0–97.3] | 384 → 259 (0.032) | 94.3 [89.1–97.1] |
-| all 12 sheet answers right | width 3 | 92.4 | [88.8–95.6] | [88.4–95.2] | 384 → 236 (0.042) | 91.7 [85.8–94.8] |
-| all 12 sheet answers right | all | 95.5 | [93.9–97.0] | [93.7–96.8] | 1150 → 701 (0.014) | 95.3 [92.4–96.8] |
-| account valid | width 1 | 100.0 | [100.0–100.0] | [99.0–100.0] | 382 → 382 (0.000) | 98.8 [91.7–99.9] |
-| account valid | width 2 | 99.2 | [98.4–100.0] | [97.7–99.7] | 384 → 384 (-0.005) | 98.0 [90.9–99.6] |
-| account valid | width 3 | 97.4 | [95.3–99.2] | [94.4–98.8] | 384 → 227 (0.046) | 96.1 [89.1–98.5] |
-| account valid | all | 98.9 | [98.2–99.5] | [98.0–99.4] | 1150 → 927 (0.005) | 98.5 [95.7–99.3] |
-| sheet statements right | width 1 | 99.9 | [99.8–100.0] | [99.7–100.0] | 4584 → 2894 (0.003) | – |
-| sheet statements right | width 2 | 99.5 | [99.3–99.8] | [99.2–99.7] | 4608 → 2667 (0.004) | – |
-| sheet statements right | width 3 | 99.2 | [98.9–99.6] | [98.8–99.5] | 4608 → 2258 (0.005) | – |
-| sheet statements right | all | 99.6 | [99.4–99.7] | [99.4–99.7] | 13800 → 7218 (0.002) | – |
+| verdict correct | width 1 | 100.0 | [100.0–100.0] | [99.2–100.0] | 472 → 472 (0.000) | 99.0 [93.1–100.0] |
+| verdict correct | width 2 | 99.4 | [98.1–100.0] | [96.5–99.9] | 480 → 160 (0.133) | 98.2 [91.7–99.8] |
+| verdict correct | width 3 | 99.0 | [97.5–100.0] | [96.6–99.7] | 480 → 227 (0.074) | 97.6 [90.9–99.5] |
+| verdict correct | all | 99.4 | [98.6–100.0] | [98.2–99.8] | 1432 → 465 (0.044) | 98.0 [91.7–99.7] |
+| all 12 sheet answers right | width 1 | 98.7 | [97.4–99.8] | [96.8–99.5] | 472 → 314 (0.034) | 97.6 [91.7–99.3] |
+| all 12 sheet answers right | width 2 | 95.8 | [93.5–97.7] | [93.1–97.5] | 480 → 334 (0.029) | 95.3 [90.9–97.3] |
+| all 12 sheet answers right | width 3 | 93.3 | [90.4–96.0] | [89.9–95.6] | 480 → 303 (0.039) | 92.4 [89.1–95.3] |
+| all 12 sheet answers right | all | 95.9 | [94.6–97.3] | [94.4–97.1] | 1432 → 810 (0.016) | 95.7 [93.1–97.1] |
+| account valid | width 1 | 100.0 | [100.0–100.0] | [99.2–100.0] | 472 → 472 (0.000) | 99.0 [93.1–100.0] |
+| account valid | width 2 | 99.2 | [98.3–99.8] | [97.9–99.7] | 480 → 480 (-0.007) | 98.4 [93.1–99.5] |
+| account valid | width 3 | 97.7 | [95.8–99.2] | [95.3–98.9] | 480 → 295 (0.042) | 96.8 [91.7–98.7] |
+| account valid | all | 99.0 | [98.3–99.5] | [98.2–99.4] | 1432 → 1182 (0.005) | 98.7 [97.1–99.3] |
+| sheet statements right | width 1 | 99.9 | [99.8–100.0] | [99.7–100.0] | 5664 → 3802 (0.003) | – |
+| sheet statements right | width 2 | 99.6 | [99.4–99.8] | [99.3–99.8] | 5760 → 3415 (0.004) | – |
+| sheet statements right | width 3 | 99.3 | [99.0–99.6] | [99.0–99.6] | 5760 → 2904 (0.005) | – |
+| sheet statements right | all | 99.6 | [99.5–99.7] | [99.4–99.7] | 17184 → 8225 (0.002) | – |
 
 ## G. World-clustered logistic models
 
@@ -160,7 +161,7 @@ Odds ratios with 95% CIs from cluster-robust (sandwich) standard errors over wor
 
 ### G1. A settled sheet statement answered correctly
 
-9504 rows, 9474 positive.
+11904 rows, 11872 positive.
 
 | term | odds ratio [95% CI] |
 |---|---|
@@ -170,13 +171,13 @@ Odds ratios with 95% CIs from cluster-robust (sandwich) standard errors over wor
 | depth 4–6 | 0.00 [0.00–0.00] |
 | depth 7+ | 0.00 [0.00–0.00] |
 | not derivable by unit propagation | 0.00 [0.00–0.00] |
-| formal rendering | 0.11 [0.03–0.36] |
-| before the snap point | 0.70 [0.36–1.36] |
+| formal rendering | 0.10 [0.03–0.33] |
+| before the snap point | 0.72 [0.37–1.40] |
 
 ### G2. Verdict correct after the snap point
 
-Not fitted: 575 of 576 outcomes are positive.
+Not fitted: 719 of 720 outcomes are positive.
 
 ### G3. Verdict over-claim before the snap point
 
-Not fitted: 6 of 574 outcomes are positive.
+Not fitted: 7 of 712 outcomes are positive.
