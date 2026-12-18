@@ -1,0 +1,24 @@
+18 items to run (0 already done)
+spending cap $3.60 on runs ['s2-haiku', 's2-haiku-dev', 's3-haiku', 's3-haiku-dev']: $0.0000 already booked
+spent so far: pilot $6.7034, project $66.3845
+created batch msgbatch_01TbrSgLGSyrEs9PeuNWShDC: 18 items, worst case $0.16 reserved (0 items left for later batches)
+  batch msgbatch_01TbrSgLGSyrEs9PeuNWShDC: 18 processing, 0 succeeded, 0 errored (0s)
+ERROR s2-dev-000000-w3-n0100-k0100-plain errored: invalid_request_error The compiled grammar is too large, which would cause performance issues. Simplify your tool schemas or reduce the number of strict tools.
+ERROR s2-dev-000000-w2-n0300-k0300-plain errored: invalid_request_error The compiled grammar is too large, which would cause performance issues. Simplify your tool schemas or reduce the number of strict tools.
+ERROR s2-dev-000000-w1-n1000-k0999-plain errored: invalid_request_error The compiled grammar is too large, which would cause performance issues. Simplify your tool schemas or reduce the number of strict tools.
+ERROR s2-dev-000000-w2-n0100-k0100-plain errored: invalid_request_error The compiled grammar is too large, which would cause performance issues. Simplify your tool schemas or reduce the number of strict tools.
+ERROR s2-dev-000000-w1-n0300-k0300-plain errored: invalid_request_error The compiled grammar is too large, which would cause performance issues. Simplify your tool schemas or reduce the number of strict tools.
+ERROR s2-dev-000000-w2-n0300-k0299-plain errored: invalid_request_error The compiled grammar is too large, which would cause performance issues. Simplify your tool schemas or reduce the number of strict tools.
+ERROR s2-dev-000000-w3-n0300-k0300-plain errored: invalid_request_error The compiled grammar is too large, which would cause performance issues. Simplify your tool schemas or reduce the number of strict tools.
+ERROR s2-dev-000000-w3-n1000-k0999-plain errored: invalid_request_error The compiled grammar is too large, which would cause performance issues. Simplify your tool schemas or reduce the number of strict tools.
+ERROR s2-dev-000000-w2-n1000-k1000-plain errored: invalid_request_error The compiled grammar is too large, which would cause performance issues. Simplify your tool schemas or reduce the number of strict tools.
+ERROR s2-dev-000000-w1-n0300-k0299-plain errored: invalid_request_error The compiled grammar is too large, which would cause performance issues. Simplify your tool schemas or reduce the number of strict tools.
+ERROR s2-dev-000000-w3-n0100-k0099-plain errored: invalid_request_error The compiled grammar is too large, which would cause performance issues. Simplify your tool schemas or reduce the number of strict tools.
+ERROR s2-dev-000000-w1-n0100-k0099-plain errored: invalid_request_error The compiled grammar is too large, which would cause performance issues. Simplify your tool schemas or reduce the number of strict tools.
+ERROR s2-dev-000000-w3-n0300-k0299-plain errored: invalid_request_error The compiled grammar is too large, which would cause performance issues. Simplify your tool schemas or reduce the number of strict tools.
+ERROR s2-dev-000000-w2-n0100-k0099-plain errored: invalid_request_error The compiled grammar is too large, which would cause performance issues. Simplify your tool schemas or reduce the number of strict tools.
+ERROR s2-dev-000000-w1-n0100-k0100-plain errored: invalid_request_error The compiled grammar is too large, which would cause performance issues. Simplify your tool schemas or reduce the number of strict tools.
+ERROR s2-dev-000000-w2-n1000-k0999-plain errored: invalid_request_error The compiled grammar is too large, which would cause performance issues. Simplify your tool schemas or reduce the number of strict tools.
+ERROR s2-dev-000000-w3-n1000-k1000-plain errored: invalid_request_error The compiled grammar is too large, which would cause performance issues. Simplify your tool schemas or reduce the number of strict tools.
+ERROR s2-dev-000000-w1-n1000-k1000-plain errored: invalid_request_error The compiled grammar is too large, which would cause performance issues. Simplify your tool schemas or reduce the number of strict tools.
+finished: 0 answered, 18 errors; spent pilot $6.7034, project $66.3845

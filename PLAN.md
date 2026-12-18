@@ -13,6 +13,11 @@ and will be scored as stated, whatever the results.
 - **Effort:** fixed at `medium`, the default for both models. Stage 1 adds one sensitivity check at `high`, on a subset of the grid.
 - **Answers:** structured output (JSON schema with name and room enums), streamed, `max_tokens` 32000. Thinking counts toward `max_tokens`.
 - **Prompt:** `p1` is developed on dev worlds (seeds 0+) and frozen before any test world (seeds 100000+) is run. Any change after the pilot bumps the version and is logged.
+- *Amended at Gate 2 (2026-12-18), owner's decisions:*
+  - **Stage 2 answers go without a schema.** Anthropic refuses the 30-person account schema ("compiled grammar is too large"). The prompt is unchanged and gives the exact JSON shape, and the scorer validates every name and place.
+  - **Stage 3 sheets hold up to 4 hard settled statements** where the case has them (`stitch/sheets.py`, decision 4).
+  - **Stage 2's with-solver arm uses the compact numbered tool format `solver3`** (decisions 2–3), tested on dev and frozen before any test item.
+  - **Gemini calls on the new free-tier key are booked at $0,** with the paid-tier price kept in the ledger.
 
 ## Pilot (Gate 1)
 

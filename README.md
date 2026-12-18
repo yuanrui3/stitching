@@ -70,6 +70,12 @@ python -m venv .venv && .venv\Scripts\pip install -r requirements.txt
 .venv\Scripts\python scripts/explore_stage1.py --run s1-haiku
 .venv\Scripts\python scripts/math_checks.py      # numbers in reports/math_notes.md
 .venv\Scripts\python scripts/stage3_baselines.py # reports/stage3_baselines.md
+# Gate 2 changes (2026-12-18)
+.venv\Scripts\python scripts/harden_stage3_sheets.py --split test   # decision 4 on built Stage 3 files
+.venv\Scripts\python scripts/probe_schema.py --spend-cap 3.60 --cap-runs s2-schema-probe,s2-haiku-dev,s2-haiku,s3-haiku-dev,s3-haiku
+.venv\Scripts\python scripts/run_models.py --run s2-haiku --phase stage2 --stage 2 --model claude-haiku-5-5 --split test --seeds 100000-100009 --styles plain --sizes 100,300,1000 --batch --spend-cap 3.60 --cap-runs s2-schema-probe,s2-haiku-dev,s2-haiku,s3-haiku-dev,s3-haiku
+.venv\Scripts\python scripts/summarize_run.py --run s2-haiku
+# Gemini on a no-billing project: add --gemini-free-tier; Stage 2 solver arm: --arm solver --tool solver3
 ```
 
 Spending caps ($10 pilot, $100 project) are enforced in `stitch/llm.py` before each call.

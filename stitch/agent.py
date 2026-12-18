@@ -8,25 +8,32 @@ from __future__ import annotations
 
 import json
 
-from . import llm
-from .solver_tool import (LAST_TURN_NOTE, SOLVER_PROMPT_NOTE, anthropic_tool, gemini_tool,
-                          run_tool)
+from . import llm, solver_tool, solver_tool3
+from .solver_tool import LAST_TURN_NOTE
 
 MAX_TURNS = 8
 
 
 def solve_with_tool(client, ledger, *, phase: str, run: str, item: str, model: str, effort: str,
                     case, system: str, prompt: str, schema: dict | None, max_tokens: int,
-                    n_reports: int, max_turns: int = MAX_TURNS) -> dict:
+                    n_reports: int, max_turns: int = MAX_TURNS, tool: str = "solver2") -> dict:
+    """tool: "solver2" (JSON constraints) or "solver3" (one compact line per report)."""
+    mod = {"solver2": solver_tool, "solver3": solver_tool3}[tool]
+
+    def call_tool(inp):
+        if tool == "solver3":
+            return solver_tool3.run_tool3(case, inp, n_reports)
+        return solver_tool.run_tool(case, inp)
+
     gem = isinstance(client, llm.GeminiClient)
-    text_prompt = prompt + SOLVER_PROMPT_NOTE.format(n=n_reports)
+    text_prompt = prompt + mod.SOLVER_PROMPT_NOTE.format(n=n_reports)
     if gem:
         messages = [{"role": "user", "parts": [{"text": text_prompt}]}]
-        tools = [gemini_tool(case)]
+        tools = [mod.gemini_tool(case)]
         turn_schema = None     # Gemini: the JSON shape is asked for in the prompt only
     else:
         messages = [{"role": "user", "content": text_prompt}]
-        tools = [anthropic_tool(case)]
+        tools = [mod.anthropic_tool(case)]
         turn_schema = schema
     total = {"cost_usd": 0.0, "input_tokens": 0, "output_tokens": 0, "cache_read_tokens": 0,
              "seconds": 0.0}
@@ -41,7 +48,7 @@ def solve_with_tool(client, ledger, *, phase: str, run: str, item: str, model: s
             break
         results = []
         for c in r["tool_calls"]:
-            out, err = run_tool(case, c["input"] or {})
+            out, err = call_tool(c["input"] or {})
             log.append({"turn": turn, "input": c["input"], "output": out, "is_error": err})
             results.append((c, out, err))
         last = turn + 1 == max_turns

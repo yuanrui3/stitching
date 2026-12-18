@@ -41,6 +41,11 @@ PRICES = {
     "gemini-3.8-flash": {"input": 0.75, "output": 3.75, "cache_write": 0.75, "cache_read": 0.075},
 }
 BATCH_DISCOUNT = 0.5
+# Gemini billing. False (default): calls are booked at paid-tier prices. True: the key belongs to
+# a Google project with no billing account (free tier), so calls are booked at their actual $0,
+# with the paid-tier price kept in "paid_equiv_usd" (owner's Gate 2 decision, 2026-12-18).
+# Set per run by run_models.py --gemini-free-tier.
+GEMINI_FREE_TIER = False
 CAPS = {"pilot": 10.0, "project": 100.0}
 PHASES = ("pilot", "stage1", "stage2", "stage3")
 
@@ -225,11 +230,13 @@ def _call_gemini(ledger, phase, reserved, row, *, model, effort, system, prompt,
         raise
     i, cached, vis, thought = gemini.response_usage(resp)
     o = vis + thought
-    cost = call_cost(model, i - cached, 0, cached, o)
+    paid = call_cost(model, i - cached, 0, cached, o)
+    cost = 0.0 if GEMINI_FREE_TIER else paid
     row.update(model_served=resp.get("modelVersion"), request_id=resp.get("responseId"),
                input_tokens=i, cache_write_tokens=0, cache_read_tokens=cached,
-               output_tokens=o, thinking_tokens=thought, cost_usd=cost,
-               cost_basis="paid-tier equivalent", stop_reason=gemini.finish_reason(resp),
+               output_tokens=o, thinking_tokens=thought, cost_usd=cost, paid_equiv_usd=paid,
+               cost_basis="free tier: actual $0" if GEMINI_FREE_TIER else "paid-tier equivalent",
+               stop_reason=gemini.finish_reason(resp),
                waits=events, seconds=round(time.time() - t0, 2))
     ledger.settle(phase, reserved, row)
     return {"text": gemini.response_text(resp), "stop_reason": row["stop_reason"],
@@ -261,7 +268,8 @@ def call_model(client, ledger: Ledger, *, phase: str, run: str, item: str, model
     if messages:
         est_text += json.dumps(messages[1:], default=_jsonable) + json.dumps(tools or [])
     est_in = estimate_tokens(est_text)
-    reserved = ledger.reserve(phase, call_cost(model, est_in, 0, 0, max_tokens))
+    free = GEMINI_FREE_TIER and isinstance(client, GeminiClient)
+    reserved = ledger.reserve(phase, 0.0 if free else call_cost(model, est_in, 0, 0, max_tokens))
     if isinstance(client, GeminiClient):
         row = {"run": run, "item": item, "model": model, "effort": effort, "mode": "sync",
                "max_tokens": max_tokens, "provider": "google"}

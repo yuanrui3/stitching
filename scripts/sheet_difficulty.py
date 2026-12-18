@@ -55,7 +55,9 @@ def summary(label, rows):
 L = ["# Hard sheet statements available in Stages 2 and 3\n",
      "CPU only: `python scripts/sheet_difficulty.py`. A settled statement is *hard* if unit "
      "propagation cannot derive it, or derives it only after 4 or more rounds (`stitch/labels.py`). "
-     "Gate 2 decision 4 would require at least 4 hard statements among each sheet's 8 settled ones.\n",
+     "Gate 2 decision 4 (adopted 2026-12-18) gives each Stage 3 sheet up to 4 hard settled statements "
+     "where the case has them (`stitch/sheets.py`, `scripts/harden_stage3_sheets.py`); the Stage 3 row "
+     "describes the hardened sheets. Stage 2's sheets are unchanged.\n",
      "| items | n | fewest hard settled atoms | median | items with at least 4 | hard among the current sheet's settled statements (mean) |",
      "|---|---|---|---|---|---|"]
 s3 = []

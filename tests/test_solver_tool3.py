@@ -56,3 +56,35 @@ def test_bad_lines_are_explained():
             assert words in str(e), (line, str(e))
     cons = parse_lines(case, [f"1: nobody@{room}@2"])
     assert len(cons) == case.S and all(c[0][1] == ((0, 1, False),) for c in cons)
+
+
+def test_agent_loop_with_solver3(tmp_path):
+    """The solver arm with --tool solver3: compact lines in, the same truth out; a dropped
+    report is refused and named."""
+    from test_solver_tool import _items, _ScriptedClient
+    from stitch import agent, llm
+    from stitch.ceiling import ceiling_answer
+    from stitch.solver_tool3 import translation_diff3
+    it = _items()[3]
+    case = it["_case"]
+    # one line per parsed constraint, numbered 1..n, written the way a perfect translator would
+    lines = [f"{i}: " + " | ".join(" & ".join(
+        f"{'' if pos else '!'}{case.names[s]}@{case.rooms[r]}@{t + 1}" for r, t, pos in lits)
+        for s, lits in con) for i, con in enumerate(it["_cons"], 1)]
+    q = [{"suspect": case.names[s], "room": case.rooms[r], "step": t + 1} for (s, r, t), _ in it["_statements"]]
+    final = json.dumps(ceiling_answer(it["prompt"]))
+    n = len(lines)
+    client = _ScriptedClient({"lines": lines, "queries": q}, final)
+    led = llm.Ledger(tmp_path / "calls.jsonl")
+    r = agent.solve_with_tool(client, led, phase="stage2", run="t", item=it["item_id"],
+                              model="claude-haiku-5-5", effort="medium", case=case, system="s",
+                              prompt=it["prompt"], schema=None, max_tokens=1000, n_reports=n,
+                              tool="solver3")
+    assert r["turns"] == 2 and r["text"] == final
+    call = r["tool_calls"][0]
+    assert not call["is_error"] and call["output"]["consistent"]
+    d = translation_diff3(case, {"lines": lines}, it["_cons"])
+    assert d["missing"] == 0 and d["extra"] == 0
+    out, err = run_tool3(case, {"lines": lines[1:], "queries": q}, n)
+    assert err and "1 report(s) missing: 1." in out["error"]
+    led.close()

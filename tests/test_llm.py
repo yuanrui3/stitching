@@ -217,3 +217,23 @@ def test_batch_stops_at_the_spending_cap(tmp_path):
     assert 2 <= len(got) < 8                                      # some ran, then the cap stopped it
     assert led.group_spent() <= cap
     led.close()
+
+
+def test_gemini_free_tier_books_zero_and_keeps_paid_equivalent(tmp_path, monkeypatch):
+    from stitch import gemini
+    monkeypatch.setenv("GEMINI_API_KEY", "test-not-a-real-key")
+    resp = {"candidates": [{"content": {"parts": [{"text": "{}"}]}, "finishReason": "STOP"}],
+            "usageMetadata": {"promptTokenCount": 1000, "candidatesTokenCount": 200,
+                              "thoughtsTokenCount": 1800}, "modelVersion": "gemini-3.5-flash-lite"}
+    monkeypatch.setattr(gemini, "generate", lambda *a, **k: resp)
+    monkeypatch.setattr(llm, "GEMINI_FREE_TIER", True)
+    # a cap already reached on paid prices does not stop a free-tier call
+    led = llm.Ledger(tmp_path / "calls.jsonl", group={"t"}, group_cap=0.0)
+    r = llm.call_model(llm.make_client("gemini-3.5-flash-lite"), led, phase="stage2", run="t",
+                       item="g1", model="gemini-3.5-flash-lite", effort="medium", system="s",
+                       prompt="p", schema=None, max_tokens=1000)
+    assert r["cost_usd"] == 0.0
+    row = json.loads((tmp_path / "calls.jsonl").read_text().splitlines()[-1])
+    assert row["cost_usd"] == 0.0 and row["cost_basis"] == "free tier: actual $0"
+    assert row["paid_equiv_usd"] == pytest.approx((1000 * 0.30 + 2000 * 2.50) / 1e6)
+    assert led.spent()["project"] == 0.0

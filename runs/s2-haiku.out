@@ -1,0 +1,15 @@
+180 items to run (0 already done)
+spending cap $3.60 on runs ['s2-haiku', 's2-haiku-dev', 's2-schema-probe', 's3-haiku', 's3-haiku-dev']: $0.0725 already booked
+spent so far: pilot $6.7034, project $66.4569
+created batch msgbatch_01SszJg5hA2nzkRGz72MtpjY: 180 items, worst case $1.58 reserved (0 items left for later batches)
+  batch msgbatch_01SszJg5hA2nzkRGz72MtpjY: 180 processing, 0 succeeded, 0 errored (0s)
+  20 done; pilot $6.7034, project $66.5545
+  40 done; pilot $6.7034, project $66.6458
+  60 done; pilot $6.7034, project $66.7412
+  80 done; pilot $6.7034, project $66.8354
+  100 done; pilot $6.7034, project $66.9138
+  120 done; pilot $6.7034, project $67.0159
+  140 done; pilot $6.7034, project $67.1056
+  160 done; pilot $6.7034, project $67.1950
+  180 done; pilot $6.7034, project $67.2946
+finished: 180 answered, 0 errors; spent pilot $6.7034, project $67.2946

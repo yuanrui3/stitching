@@ -1,8 +1,6 @@
-"""DRAFT of a compact solve-tool format ("solver3"), for Gate 2 decisions 2 and 3.
-
-Not used by any run. scripts/run_models.py still uses `solver2` (stitch/solver_tool.py); this
-module exists so that, if the owner approves the change at Gate 2, it can be tested on dev
-worlds and frozen like solver2 was. Added 2026-12-07.
+"""The compact solve-tool format ("solver3"), Gate 2 decisions 2 and 3 (owner's go-ahead
+2026-12-18). Drafted 2026-12-07 as "solver3-draft"; it is tested on dev worlds and frozen
+before any test item, as solver2 was. scripts/run_models.py uses it with --tool solver3.
 
 The model sends one line per report, numbered as the reports are numbered:
     17: Ansel@bakery@3 | Brin@bakery@3          one of these holds
@@ -20,10 +18,34 @@ from __future__ import annotations
 import re
 
 from .fragments import Fragment, compile_fragment
-from .solver_tool import InputError, run_tool, to_input
+from .solver_tool import TOOL_NAME, InputError, run_tool, to_input
 from .world import Case
 
-TOOL_VERSION = "solver3-draft"
+TOOL_VERSION = "solver3"
+
+TOOL_DESCRIPTION = (
+    "Exact solver for this case. It already knows the suspects, the places and the routes "
+    "between them, that each suspect is in exactly one place at each step and can only stay or "
+    "move to a neighbouring place between steps, and the incident rule. You give it the reports, "
+    "one line per report, plus any facts you want checked.\n"
+    "Write each report as its number, a colon, then the report as facts. A fact is "
+    "Name@place@step (steps counted from 1); put ! in front of a fact for \"not\". Separate "
+    "alternatives with |: the line holds if at least one alternative holds. Join facts about the "
+    "same suspect with &: all of them must hold. A report that could be about several suspects "
+    "becomes one alternative per suspect it could be about. A report that nobody was at a place "
+    "at a step is written nobody@place@step. Several lines may share a number when a report needs "
+    "more than one line. Examples: \"17: Ansel@bakery@3 | Brin@bakery@3\", "
+    "\"18: Ansel@bakery@3 & Ansel@cafe@4\", \"19: !Ansel@library@5\", \"20: nobody@park@5\".\n"
+    "Every report number must appear: the tool refuses a submission that leaves any out and names "
+    "the missing numbers. It returns whether any account fits, which suspects could be the "
+    "culprit, the status of each queried fact (certain, impossible or open), and one example "
+    "account. It keeps nothing between calls: send every line every time.")
+
+SOLVER_PROMPT_NOTE = (
+    "\n\nYou have one tool, `solve`: an exact solver for this case. There are {n} numbered "
+    "reports above. Write every one of them as a line (leave none out), call the tool with all "
+    "the lines and with the statements S1 to S12 as queries, check the result, and then reply "
+    "with the JSON object described above.")
 _LINE = re.compile(r"^\s*(\d+)\s*:\s*(.+?)\s*$")
 _FACT = re.compile(r"^(!?)\s*([A-Za-z]+)\s*@\s*([A-Za-z]+)\s*@\s*(\d+)$")
 
@@ -109,3 +131,36 @@ def run_tool3(case: Case, inp: dict, n_reports: int) -> tuple[dict, bool]:
     except InputError as e:
         return {"error": str(e)}, True
     return run_tool(case, {**to_input(case, cons), "queries": inp.get("queries") or []})
+
+
+def tool_schema(case: Case) -> dict:
+    query = {"type": "object",
+             "properties": {"suspect": {"type": "string", "enum": list(case.names)},
+                            "room": {"type": "string", "enum": list(case.rooms)},
+                            "step": {"type": "integer", "description": f"1 to {case.T}"}},
+             "required": ["suspect", "room", "step"], "additionalProperties": False}
+    return {"type": "object",
+            "properties": {"lines": {"type": "array", "items": {"type": "string"},
+                                     "description": "one line per report: 'number: facts'"},
+                           "queries": {"type": "array", "items": query}},
+            "required": ["lines", "queries"], "additionalProperties": False}
+
+
+def anthropic_tool(case: Case) -> dict:
+    return {"name": TOOL_NAME, "description": TOOL_DESCRIPTION, "input_schema": tool_schema(case)}
+
+
+def gemini_tool(case: Case) -> dict:
+    return {"functionDeclarations": [{"name": TOOL_NAME, "description": TOOL_DESCRIPTION,
+                                      "parametersJsonSchema": tool_schema(case)}]}
+
+
+def translation_diff3(case: Case, inp: dict, truth_cons: list) -> dict:
+    """solver2's syntactic comparison, for a compact submission (no coverage check here:
+    missing reports show up as missing constraints)."""
+    from .solver_tool import translation_diff
+    try:
+        cons = parse_lines(case, inp.get("lines") if isinstance(inp, dict) else None)
+    except InputError as e:
+        return {"error": str(e)}
+    return translation_diff(case, to_input(case, cons), truth_cons)

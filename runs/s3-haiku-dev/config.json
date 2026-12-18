@@ -1,0 +1,21 @@
+{
+  "run": "s3-haiku-dev",
+  "phase": "stage3",
+  "stage": 3,
+  "arm": "alone",
+  "model": "claude-haiku-5-5",
+  "effort": "medium",
+  "split": "dev",
+  "seeds": "200000",
+  "widths": "1,2,3",
+  "styles": "plain,formal",
+  "offsets": null,
+  "max_tokens": 32000,
+  "prompt_version": "p1",
+  "structured_output": true,
+  "mode": "batch",
+  "dry_run": false,
+  "liars": "0,1,2",
+  "sdk": "2.8.0",
+  "git_commit": "941b0269591f194cd03b8213b4665ed3e719ecac"
+}

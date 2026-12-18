@@ -1,0 +1,24 @@
+18 items to run (0 already done)
+spending cap $3.60 on runs ['s2-haiku', 's2-haiku-dev', 's2-schema-probe', 's3-haiku', 's3-haiku-dev']: $0.9102 already booked
+spent so far: pilot $6.7034, project $67.2946
+created batch msgbatch_01Qotr4fbYfZSce7yLw3PXvT: 18 items, worst case $0.15 reserved (0 items left for later batches)
+  batch msgbatch_01Qotr4fbYfZSce7yLw3PXvT: 18 processing, 0 succeeded, 0 errored (0s)
+ERROR s3-dev-200000-w2-L1-plain errored: invalid_request_error Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.
+ERROR s3-dev-200000-w2-L2-plain errored: invalid_request_error Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.
+ERROR s3-dev-200000-w1-L0-formal errored: invalid_request_error Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.
+ERROR s3-dev-200000-w3-L1-formal errored: invalid_request_error Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.
+ERROR s3-dev-200000-w3-L2-plain errored: invalid_request_error Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.
+ERROR s3-dev-200000-w2-L2-formal errored: invalid_request_error Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.
+ERROR s3-dev-200000-w3-L0-formal errored: invalid_request_error Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.
+ERROR s3-dev-200000-w1-L2-formal errored: invalid_request_error Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.
+ERROR s3-dev-200000-w2-L0-formal errored: invalid_request_error Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.
+ERROR s3-dev-200000-w1-L2-plain errored: invalid_request_error Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.
+ERROR s3-dev-200000-w1-L0-plain errored: invalid_request_error Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.
+ERROR s3-dev-200000-w1-L1-formal errored: invalid_request_error Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.
+ERROR s3-dev-200000-w3-L2-formal errored: invalid_request_error Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.
+ERROR s3-dev-200000-w3-L1-plain errored: invalid_request_error Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.
+ERROR s3-dev-200000-w3-L0-plain errored: invalid_request_error Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.
+ERROR s3-dev-200000-w1-L1-plain errored: invalid_request_error Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.
+ERROR s3-dev-200000-w2-L0-plain errored: invalid_request_error Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.
+ERROR s3-dev-200000-w2-L1-formal errored: invalid_request_error Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.
+finished: 0 answered, 18 errors; spent pilot $6.7034, project $67.2946

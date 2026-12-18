@@ -1,6 +1,8 @@
 # Gate 2 (draft)
 
-Status: ready for the owner's decision, 2026-12-17. Per the brief, Gate 2 is `reports/stage1.md` plus projected Stage 2–3 costs; then work stops until the owner approves. No model has seen a Stage 2 or Stage 3 item.
+Status: **decided 2026-12-18.** The owner approved scenario E. Gemini moves to a new free-tier key and is booked at its actual $0 from then on. Design decisions 2–3 (compact solver format), 4 (harder Stage 3 sheets) and 9 (extra intervals) are adopted; 5, 7 and 8 stay as built; the optional splits are skipped. Progress after the decision is in `LOG.md`.
+
+Original status: ready for the owner's decision, 2026-12-17. Per the brief, Gate 2 is `reports/stage1.md` plus projected Stage 2–3 costs; then work stops until the owner approves. No model had seen a Stage 2 or Stage 3 item.
 
 **Stage 1 is complete within the budget.**
 - **Done:** the full grid for all three models (1,432 items each, 30 worlds per cell); the solver arm for Haiku and Gemini; the effort check for Haiku and for Gemini (221 of 240 items).

@@ -25,6 +25,7 @@ from pysat.formula import WCNF
 
 from .fragments import Fragment, clause_pool, compile_fragment
 from .sat import Encoder, TruthEngine, snap_point
+from .sheets import SHEET_VERSION
 from .world import Case, World, make_world
 
 WITNESS_POOL = ["Amos", "Bryn", "Corin", "Della", "Eamon", "Flora", "Gideon", "Hester",
@@ -179,14 +180,24 @@ def build_case3(split: str, index: int, width: int, n_liars: int, max_attempts: 
         if pt.culprits != [world.culprit]:
             continue
         st = sample_statements(case, honest_frags, pt, random.Random(f"stage3-stmts-{seed}-w{width}-L{n_liars}"))
+        st = harden_sheet(case, honest_frags, pt.status, st, seed, width, n_liars)
         lies = [i for i, (w, f) in enumerate(reports) if w in liars and is_false(world, f)]
         return {"id": case_id3(split, seed, width, n_liars), "stage": 3, "split": split,
                 "seed": seed, "width": width, "n_liars": n_liars, "attempts": attempt,
                 "world": world.to_json(), "culprit": world.culprit, "witnesses": witnesses,
                 "liars": liars, "reports": [{"witness": w, **f.to_json()} for w, f in reports],
                 "lie_indices": lies, "culprits": pt.culprits, "status": pt.status,
-                "statements": [[*a, c] for a, c in st]}
+                "statements": [[*a, c] for a, c in st], "sheet_version": SHEET_VERSION}
     raise RuntimeError(f"no identifiable case after {max_attempts} attempts")
+
+
+def harden_sheet(case: Case, honest_frags: list[Fragment], status, statements, seed: int,
+                 width: int, n_liars: int):
+    """Gate 2 decision 4: up to 4 hard settled statements per sheet (`stitch/sheets.py`)."""
+    from .fragments import compile_all
+    from .sheets import harden
+    return harden(case, compile_all(case, honest_frags), status, statements,
+                  random.Random(f"stage3-hard-{seed}-w{width}-L{n_liars}"))
 
 
 # ---- rendering, items, parsing ----------------------------------------------------------

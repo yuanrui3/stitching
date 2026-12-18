@@ -28,6 +28,7 @@ from stitch.items import iter_items  # noqa: E402
 from stitch.liars import answer_schema3, ceiling_answer3, iter_items3, score_liars  # noqa: E402
 from stitch.street import iter_items2  # noqa: E402
 from stitch.score import extract_json, score_answer  # noqa: E402
+from stitch import solver_tool3  # noqa: E402
 from stitch.solver_tool import TOOL_VERSION, translation_diff  # noqa: E402
 from stitch.tasks import PROMPT_VERSION, SYSTEM_PROMPT, answer_schema  # noqa: E402
 
@@ -73,30 +74,41 @@ def main():
                     help="hard cap in USD on everything ever booked by the runs in --cap-runs")
     ap.add_argument("--cap-runs", default=None,
                     help="comma-separated runs the --spend-cap covers (default: this run only)")
+    ap.add_argument("--tool", choices=["solver2", "solver3"], default="solver2",
+                    help="solve-tool format for --arm solver (solver3: compact numbered lines)")
+    ap.add_argument("--gemini-free-tier", action="store_true",
+                    help="the Gemini key's Google project has no billing account: book calls at $0 "
+                         "and keep the paid-tier price in paid_equiv_usd")
     a = ap.parse_args()
     if a.batch and a.model.startswith("gemini"):
         sys.exit("--batch is for Claude models only")
     if a.batch and a.arm == "solver":
         sys.exit("--batch is for the alone arm only")
 
+    if a.tool != "solver2" and a.arm != "solver":
+        sys.exit("--tool is for --arm solver only")
+    if a.gemini_free_tier and not a.model.startswith("gemini"):
+        sys.exit("--gemini-free-tier is for Gemini models only")
+    llm.GEMINI_FREE_TIER = a.gemini_free_tier
     base = ROOT / "runs" / ("dryrun" if a.dry_run else "")
     out = base / a.run
     out.mkdir(parents=True, exist_ok=True)
     config = {"run": a.run, "phase": a.phase, "stage": a.stage, "arm": a.arm, "model": a.model,
               "effort": a.effort, "split": a.split, "seeds": a.seeds, "widths": a.widths,
               "styles": a.styles, "offsets": a.offsets, "max_tokens": a.max_tokens,
-              "prompt_version": PROMPT_VERSION, "structured_output": True,
-              "mode": "batch" if a.batch else "sync", "dry_run": a.dry_run}
+              "prompt_version": PROMPT_VERSION, "structured_output": a.stage != 2,
+              "mode": "batch" if a.batch else "sync", "dry_run": a.dry_run,
+              "gemini_free_tier": a.gemini_free_tier}
     if a.stage == 2:
         config["sizes"] = a.sizes
     if a.stage == 3:
         config["liars"] = a.liars
     if a.arm == "solver":
-        config["tool_version"] = TOOL_VERSION
+        config["tool_version"] = TOOL_VERSION if a.tool == "solver2" else solver_tool3.TOOL_VERSION
     cfg_path = out / "config.json"
     if cfg_path.exists():
         old = json.loads(cfg_path.read_text())
-        dflt = {"mode": "sync", "stage": 1}          # keys added after the first runs
+        dflt = {"mode": "sync", "stage": 1, "gemini_free_tier": False}   # keys added after the first runs
         diff = {k: (old.get(k, dflt.get(k)), v) for k, v in config.items()
                 if old.get(k, dflt.get(k)) != v}
         if diff:
@@ -179,8 +191,10 @@ def main():
             if good:
                 # the fullest translation (most constraints; the latest on ties) is the one
                 # compared with the parser's; later calls are often short follow-up checks
-                main = max(enumerate(good), key=lambda e: (len(e[1]["input"].get("constraints") or []), e[0]))[1]
-                d = translation_diff(it["_case"], main["input"], it["_cons"])
+                key = "lines" if a.tool == "solver3" else "constraints"
+                main = max(enumerate(good), key=lambda e: (len(e[1]["input"].get(key) or []), e[0]))[1]
+                diff = solver_tool3.translation_diff3 if a.tool == "solver3" else translation_diff
+                d = diff(it["_case"], main["input"], it["_cons"])
                 tool.update({f"translation_{k}": v for k, v in d.items()})
                 tool["translation_exact"] = d.get("missing") == 0 and d.get("extra") == 0
         fa.write(json.dumps({**meta, "model": a.model, "effort": a.effort, **{
@@ -200,6 +214,11 @@ def main():
             print(f"  {n_ok} done; pilot ${s['pilot']:.4f}, project ${s['project']:.4f}", flush=True)
 
     def schema_for(it):
+        # Stage 2 goes without a schema: Anthropic refuses the 30-person account schema
+        # ("compiled grammar is too large", scripts/probe_schema.py, 2026-12-18). The prompt
+        # already gives the exact JSON shape, and score_answer validates every name and place.
+        if a.stage == 2:
+            return None
         if a.stage == 3:
             return answer_schema3(it["_case"], it["_witnesses"], len(it["_statements"]))
         return answer_schema(it["_case"], len(it["_statements"]))
@@ -213,7 +232,7 @@ def main():
                                           item=it["item_id"], model=a.model, effort=a.effort,
                                           case=it["_case"], system=SYSTEM_PROMPT,
                                           prompt=it["prompt"], schema=schema_for(it),
-                                          max_tokens=a.max_tokens, n_reports=it["k"])
+                                          max_tokens=a.max_tokens, n_reports=it["k"], tool=a.tool)
             else:
                 r = llm.call_model(client, ledger, phase=a.phase, run=a.run, item=it["item_id"],
                                    model=a.model, effort=a.effort, system=SYSTEM_PROMPT,
