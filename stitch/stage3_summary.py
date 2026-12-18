@@ -10,6 +10,8 @@ from collections import Counter
 
 from .liar_labels import load_labels3
 from .liars import N_WITNESSES
+from .stage2_summary import HEADLINE
+from .stats import INTERVALS_NOTE, intervals_table
 
 ROUTES = ("none", "self-check", "pairwise", "higher-order")
 ROUTE_NOTE = {"none": "no liars", "self-check": "each witness checked alone",
@@ -121,5 +123,13 @@ def stage3_tables(rows, cfg, root: pathlib.Path, table, P, fmt, ratio_ci, dry_ru
     table("Account by number of liars", ACCOUNT, lambda r: r["n_liars"], counts, lambda n: f"{n} liar" + ("" if n == 1 else "s"))
     table("Everything by erasure width", VERDICT[:1] + SHEET[:1] + ACCOUNT, lambda r: r["width"], widths,
           lambda w: f"width {w}")
+    # Gate 2 decision 9: Wilson and Beta-Binomial beside the bootstrap
+    P("## Three intervals by number of liars\n")
+    P(INTERVALS_NOTE)
+    meas = [("liars exact", lambda r: int(bool(r["liars_exact"])), lambda r: 1, True),
+            ("liars and culprit", lambda r: int(bool(r["liars_exact"] and r["verdict_correct"])),
+             lambda r: 1, True)] + HEADLINE
+    intervals_table(P, meas, [(f"{n} liar" + ("" if n == 1 else "s"), [r for r in rows if r["n_liars"] == n])
+                              for n in counts] + [("all", rows)])
     route_counts = Counter(r["_W"]["route"] for r in rows)
     P(f"- items by route: {dict(sorted(route_counts.items()))}\n")

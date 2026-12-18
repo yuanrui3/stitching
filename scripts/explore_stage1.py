@@ -13,14 +13,14 @@ import json
 import math
 import pathlib
 import sys
-from collections import Counter, defaultdict
+from collections import Counter
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from stitch.explore import all_open_score, cost_score, matched_pairs, own_account, withdrawals  # noqa: E402
 from stitch.labels import DEPTH_BANDS, depth_band, load_labels  # noqa: E402
-from stitch.stats import (Z95, beta_binomial_ci, fmt, logit_cluster, ratio_ci,  # noqa: E402
-                          wilson_effective, world_of)
+from stitch.stats import (INTERVALS_NOTE, Z95, fmt, intervals_table, logit_cluster,  # noqa: E402
+                          ratio_ci, world_of)
 from stitch.world import World  # noqa: E402
 
 ap = argparse.ArgumentParser()
@@ -212,34 +212,13 @@ table("E. Certainty sheet under a cost matrix (mean per statement)",
 
 # ---- F. intervals -----------------------------------------------------------------------
 P("## F. Three intervals for the headline measures\n")
-P("Cluster bootstrap over worlds (pre-registered); Wilson at the effective sample size "
-  "n / (1 + (m − 1)·ICC); world-clustered Beta-Binomial posterior for the mean world rate "
-  "(uniform priors on the mean and on the ICC; binary item measures only). Near 100% the "
-  "bootstrap can collapse to a single point; the Beta-Binomial stays honest about how few "
-  "worlds there are.\n")
-P("| measure | group | estimate | cluster bootstrap | Wilson, effective n | n → n_eff (ICC) | Beta-Binomial |")
-P("|---|---|---|---|---|---|---|")
+P(INTERVALS_NOTE)
 MEAS = [("verdict correct", lambda r: int(r["verdict_correct"]), lambda r: 1, True),
         ("all 12 sheet answers right", lambda r: int(r["sheet_correct"] == r["sheet_n"]), lambda r: 1, True),
         ("account valid", lambda r: int(r["account_valid"]), lambda r: 1, True),
         ("sheet statements right", lambda r: r["sheet_correct"], lambda r: r["sheet_n"], False)]
-for name, num, den, binary in MEAS:
-    for g, sub in [(f"width {w}", [r for r in rows if r["width"] == w]) for w in widths] + [("all", rows)]:
-        if not sub:
-            continue
-        m, lo, hi, n = ratio_ci(sub, num, den)
-        pw, wlo, whi, nn, neff, icc = wilson_effective(sub, num, den)
-        bb = "–"
-        if binary:
-            by = defaultdict(lambda: [0, 0])
-            for r in sub:
-                by[world_of(r)][0] += num(r)
-                by[world_of(r)][1] += den(r)
-            med, blo, bhi = beta_binomial_ci([tuple(v) for v in by.values()])
-            bb = f"{100 * med:.1f} [{100 * blo:.1f}–{100 * bhi:.1f}]"
-        P(f"| {name} | {g} | {100 * m:.1f} | [{100 * lo:.1f}–{100 * hi:.1f}] | "
-          f"[{100 * wlo:.1f}–{100 * whi:.1f}] | {nn} → {neff:.0f} ({icc:.3f}) | {bb} |")
-P("")
+intervals_table(P, MEAS, [(f"width {w}", [r for r in rows if r["width"] == w]) for w in widths]
+                + [("all", rows)])
 
 # ---- G. models ----------------------------------------------------------------------------
 P("## G. World-clustered logistic models\n")

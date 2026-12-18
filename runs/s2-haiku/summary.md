@@ -105,6 +105,29 @@ Each world is asked at every size (100, 300, 1,000, 3,000 reports), at N − 1 (
 | 300 reports | 3 [0–10] |
 | 1,000 reports | 0 [0–0] |
 
+## Three intervals by size
+
+Cluster bootstrap over worlds (pre-registered); Wilson at the effective sample size n / (1 + (m − 1)·ICC); world-clustered Beta-Binomial posterior for the mean world rate (uniform priors on the mean and on the ICC; binary item measures only). Near 100% the bootstrap can collapse to a single point; the Beta-Binomial stays honest about how few worlds there are.
+
+| measure | group | estimate | cluster bootstrap | Wilson, effective n | n → n_eff (ICC) | Beta-Binomial |
+|---|---|---|---|---|---|---|
+| verdict correct | 100 reports | 11.7 | [3.3–21.7] | [5.1–24.7] | 60 → 42 (0.084) | 15.4 [5.7–31.0] |
+| verdict correct | 300 reports | 48.3 | [43.3–53.3] | [36.2–60.7] | 60 → 60 (-0.157) | 47.5 [35.4–62.2] |
+| verdict correct | 1,000 reports | 50.0 | [50.0–50.0] | [37.7–62.3] | 60 → 60 (-0.200) | 50.0 [37.8–62.2] |
+| verdict correct | all | 36.7 | [33.3–40.6] | [30.0–43.9] | 180 → 180 (-0.043) | 37.8 [28.9–45.0] |
+| all 12 sheet answers right | 100 reports | 1.7 | [0.0–5.0] | [0.3–8.9] | 60 → 60 (0.000) | 5.7 [0.7–23.1] |
+| all 12 sheet answers right | 300 reports | 0.0 | [0.0–0.0] | [0.0–6.0] | 60 → 60 (0.000) | 3.2 [0.1–19.8] |
+| all 12 sheet answers right | 1,000 reports | 0.0 | [0.0–0.0] | [0.0–6.0] | 60 → 60 (0.000) | 3.2 [0.1–19.8] |
+| all 12 sheet answers right | all | 0.6 | [0.0–1.7] | [0.1–3.1] | 180 → 180 (-0.000) | 4.3 [0.4–21.4] |
+| account valid | 100 reports | 0.0 | [0.0–0.0] | [0.0–6.0] | 60 → 60 (0.000) | 3.2 [0.1–19.8] |
+| account valid | 300 reports | 0.0 | [0.0–0.0] | [0.0–6.0] | 60 → 60 (0.000) | 3.2 [0.1–19.8] |
+| account valid | 1,000 reports | 0.0 | [0.0–0.0] | [0.0–6.0] | 60 → 60 (0.000) | 3.2 [0.1–19.8] |
+| account valid | all | 0.0 | [0.0–0.0] | [0.0–2.1] | 180 → 180 (0.000) | 2.7 [0.1–19.8] |
+| sheet statements right | 100 reports | 11.5 | [6.0–19.2] | [6.2–20.3] | 720 → 80 (0.113) | – |
+| sheet statements right | 300 reports | 38.9 | [37.1–41.0] | [35.4–42.5] | 720 → 720 (-0.010) | – |
+| sheet statements right | 1,000 reports | 37.2 | [34.0–40.8] | [33.8–40.8] | 720 → 720 (-0.000) | – |
+| sheet statements right | all | 29.2 | [26.9–31.9] | [26.6–32.0] | 2160 → 1080 (0.005) | – |
+
 ## Prediction 3 (this run's part)
 
 - alone, "degrades": not judged, sizes run were [100, 300, 1000] (needs 100 and 3,000)

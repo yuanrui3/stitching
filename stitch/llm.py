@@ -19,7 +19,6 @@ import datetime as _dt
 import json
 import os
 import pathlib
-import sys
 import threading
 import time
 from types import SimpleNamespace
@@ -180,20 +179,10 @@ class Ledger:
 
 
 def api_key() -> str:
-    """ANTHROPIC_API_KEY from the process environment, or (Windows) the user-level
-    environment that `setx` writes, so a key set after the app started is still seen.
+    """ANTHROPIC_API_KEY via stitch.keys (the `setx` value first on Windows).
     Never printed, logged or stored."""
-    key = os.environ.get("ANTHROPIC_API_KEY")
-    if not key and sys.platform == "win32":
-        import winreg
-        try:
-            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, "Environment") as h:
-                key, _ = winreg.QueryValueEx(h, "ANTHROPIC_API_KEY")
-        except OSError:
-            key = None
-    if not key:
-        raise SystemExit("ANTHROPIC_API_KEY is not set in the environment.")
-    return key
+    from .keys import read_key
+    return read_key("ANTHROPIC_API_KEY")
 
 
 class GeminiClient:

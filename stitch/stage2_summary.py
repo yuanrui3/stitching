@@ -13,9 +13,13 @@ from __future__ import annotations
 
 from collections import defaultdict
 
-from .stats import cluster_boot
+from .stats import INTERVALS_NOTE, cluster_boot, intervals_table
 
 SIZES = (100, 300, 1000, 3000)
+HEADLINE = [("verdict correct", lambda r: int(bool(r["verdict_correct"])), lambda r: 1, True),
+            ("all 12 sheet answers right", lambda r: int(r["sheet_correct"] == r["sheet_n"]), lambda r: 1, True),
+            ("account valid", lambda r: int(bool(r["account_valid"])), lambda r: 1, True),
+            ("sheet statements right", lambda r: r["sheet_correct"], lambda r: r["sheet_n"], False)]
 
 
 def _acc(rows, f):
@@ -72,6 +76,12 @@ def stage2_tables(rows, cfg, table, P, fmt, ratio_ci, dry_run=False):
         P("At width 1 a world has only about 970 distinct true facts, so the 1,000- and 3,000-report "
           "haystacks hold the same facts and differ mainly by repetition. Paired by world.\n")
         P(f"- verdict correct: {_pp(v)}; all 12 sheet answers right: {_pp(s)}\n")
+
+    # Gate 2 decision 9: Wilson and Beta-Binomial beside the bootstrap (10 worlds per size)
+    P("## Three intervals by size\n")
+    P(INTERVALS_NOTE)
+    intervals_table(P, HEADLINE, [(f"{s:,} reports", [r for r in rows if r.get("size") == s])
+                                  for s in sizes] + [("all", rows)])
 
     # prediction 3, the part this run can score
     P("## Prediction 3 (this run's part)\n")

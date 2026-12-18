@@ -1,33 +1,23 @@
 """Google Gemini API over plain HTTPS (standard library only, no extra dependency).
 
-The key comes from GEMINI_API_KEY in the environment (or, on Windows, the user-level
-environment) and is sent only in the x-goog-api-key header to Google's endpoint, never
+The key comes from GEMINI_API_KEY (stitch.keys: on Windows the user-level value that
+`setx` writes comes first, then the process environment) and is sent only in the x-goog-api-key header to Google's endpoint, never
 in a URL, a log line or a file.
 """
 from __future__ import annotations
 
 import json
-import os
-import sys
 import time
 import urllib.error
 import urllib.request
+
+from .keys import read_key
 
 BASE = "https://generativelanguage.googleapis.com/v1beta"
 
 
 def gemini_key() -> str:
-    key = os.environ.get("GEMINI_API_KEY")
-    if not key and sys.platform == "win32":
-        import winreg
-        try:
-            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, "Environment") as h:
-                key, _ = winreg.QueryValueEx(h, "GEMINI_API_KEY")
-        except OSError:
-            key = None
-    if not key:
-        raise SystemExit("GEMINI_API_KEY is not set in the environment.")
-    return key
+    return read_key("GEMINI_API_KEY")
 
 
 class GeminiError(RuntimeError):

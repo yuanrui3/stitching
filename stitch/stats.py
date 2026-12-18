@@ -246,3 +246,37 @@ def cluster_boot(rows: list[dict], stat, n_boot: int = N_BOOT, seed: int = BOOT_
     if not est:
         return point, None, None
     return point, est[int(0.025 * len(est))], est[int(0.975 * len(est)) - 1]
+
+
+INTERVALS_NOTE = (
+    "Cluster bootstrap over worlds (pre-registered); Wilson at the effective sample size "
+    "n / (1 + (m − 1)·ICC); world-clustered Beta-Binomial posterior for the mean world rate "
+    "(uniform priors on the mean and on the ICC; binary item measures only). Near 100% the "
+    "bootstrap can collapse to a single point; the Beta-Binomial stays honest about how few "
+    "worlds there are.\n")
+
+
+def intervals_table(P, measures, groups):
+    """The three intervals side by side (Gate 2 decision 9), one row per measure and group.
+
+    measures: (name, num, den, binary); groups: (label, rows). Empty groups are skipped.
+    """
+    P("| measure | group | estimate | cluster bootstrap | Wilson, effective n | n → n_eff (ICC) | Beta-Binomial |")
+    P("|---|---|---|---|---|---|---|")
+    for name, num, den, binary in measures:
+        for g, sub in groups:
+            if not sub or not sum(den(r) for r in sub):
+                continue
+            m, lo, hi, n = ratio_ci(sub, num, den)
+            pw, wlo, whi, nn, neff, icc = wilson_effective(sub, num, den)
+            bb = "–"
+            if binary:
+                by = defaultdict(lambda: [0, 0])
+                for r in sub:
+                    by[world_of(r)][0] += num(r)
+                    by[world_of(r)][1] += den(r)
+                med, blo, bhi = beta_binomial_ci([tuple(v) for v in by.values()])
+                bb = f"{100 * med:.1f} [{100 * blo:.1f}–{100 * bhi:.1f}]"
+            P(f"| {name} | {g} | {100 * m:.1f} | [{100 * lo:.1f}–{100 * hi:.1f}] | "
+              f"[{100 * wlo:.1f}–{100 * whi:.1f}] | {nn} → {neff:.0f} ({icc:.3f}) | {bb} |")
+    P("")
