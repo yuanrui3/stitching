@@ -1,0 +1,23 @@
+{
+  "run": "s2-solver-gemini",
+  "phase": "stage2",
+  "stage": 2,
+  "arm": "solver",
+  "model": "gemini-3.5-flash-lite",
+  "effort": "medium",
+  "split": "test",
+  "seeds": "100000-100009",
+  "widths": "1,2,3",
+  "styles": "plain,formal",
+  "offsets": null,
+  "max_tokens": 32000,
+  "prompt_version": "p1",
+  "structured_output": false,
+  "mode": "sync",
+  "dry_run": false,
+  "gemini_free_tier": true,
+  "sizes": "100,300,1000",
+  "tool_version": "solver3b",
+  "sdk": "2.8.0",
+  "git_commit": "04c3a1e974d5ac7ab1d1a61ea842183388ee5c1a"
+}
