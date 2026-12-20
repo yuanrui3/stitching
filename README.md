@@ -82,3 +82,7 @@ Spending caps ($10 pilot, $100 project) are enforced in `stitch/llm.py` before e
 Predictions are fixed in `PLAN.md`.
 
 Synthetic worlds only. CPU only. API keys are read from the environment and never written to disk.
+
+## Licence
+
+MIT; see `LICENSE`.
