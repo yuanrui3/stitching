@@ -1,0 +1,22 @@
+{
+  "run": "s2-gemini",
+  "phase": "stage2",
+  "stage": 2,
+  "arm": "alone",
+  "model": "gemini-3.5-flash-lite",
+  "effort": "medium",
+  "split": "test",
+  "seeds": "100000-100009",
+  "widths": "1,2,3",
+  "styles": "plain,formal",
+  "offsets": null,
+  "max_tokens": 32000,
+  "prompt_version": "p1",
+  "structured_output": false,
+  "mode": "sync",
+  "dry_run": false,
+  "gemini_free_tier": true,
+  "sizes": "100,300,1000,3000",
+  "sdk": "2.8.0",
+  "git_commit": "9cb7f75632bb22805ebc79059e729fe8db04e970"
+}

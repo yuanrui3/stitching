@@ -1,0 +1,16 @@
+480 items to run (0 already done)
+spent so far: pilot $6.7034, project $67.2946
+  20 done; pilot $6.7034, project $67.2946
+  40 done; pilot $6.7034, project $67.2946
+  60 done; pilot $6.7034, project $67.2946
+  80 done; pilot $6.7034, project $67.2946
+  100 done; pilot $6.7034, project $67.2946
+  120 done; pilot $6.7034, project $67.2946
+  140 done; pilot $6.7034, project $67.2946
+  160 done; pilot $6.7034, project $67.2946
+  180 done; pilot $6.7034, project $67.2946
+  200 done; pilot $6.7034, project $67.2946
+  220 done; pilot $6.7034, project $67.2946
+  240 done; pilot $6.7034, project $67.2946
+ERROR s2-test-100005-w1-n3000-k2999-plain quota: daily quota used up: ['GenerateRequestsPerDayPerProjectPerModel-FreeTier']
+finished: 252 answered, 1 errors, STOPPED (budget cap or daily quota; rerun to resume); spent pilot $6.7034, project $67.2946
