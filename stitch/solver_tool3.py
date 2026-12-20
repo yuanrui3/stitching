@@ -7,6 +7,7 @@ The model sends one line per report, numbered as the reports are numbered:
     18: Ansel@bakery@3 & Ansel@cafe@4 | ...       a movement: both facts for one person
     19: !Ansel@library@5                          "not"
     20: nobody@park@5                             an absence: no one was there
+    21: !nobody@park@5                            someone was there
 A fact is Name@place@step (step counted from 1). "|" separates alternatives, "&" joins facts
 about the same person within an alternative. Every report number from 1 to N must appear at
 least once; the tool refuses a submission that leaves any out and names the missing numbers,
@@ -21,7 +22,7 @@ from .fragments import Fragment, compile_fragment
 from .solver_tool import TOOL_NAME, InputError, run_tool, to_input
 from .world import Case
 
-TOOL_VERSION = "solver3"
+TOOL_VERSION = "solver3b"
 
 TOOL_DESCRIPTION = (
     "Exact solver for this case. It already knows the suspects, the places and the routes "
@@ -30,10 +31,10 @@ TOOL_DESCRIPTION = (
     "one line per report, plus any facts you want checked.\n"
     "Write each report as its number, a colon, then the report as facts. A fact is "
     "Name@place@step (steps counted from 1); put ! in front of a fact for \"not\". Separate "
-    "alternatives with |: the line holds if at least one alternative holds. Join facts about the "
-    "same suspect with &: all of them must hold. A report that could be about several suspects "
+    "alternatives with |: the line holds if at least one alternative holds. Join facts with &: "
+    "all of them must hold (in a line with |, & joins facts about one suspect only). A report that could be about several suspects "
     "becomes one alternative per suspect it could be about. A report that nobody was at a place "
-    "at a step is written nobody@place@step. Several lines may share a number when a report needs "
+    "at a step is written nobody@place@step, and that someone was there !nobody@place@step. Several lines may share a number when a report needs "
     "more than one line. Examples: \"17: Ansel@bakery@3 | Brin@bakery@3\", "
     "\"18: Ansel@bakery@3 & Ansel@cafe@4\", \"19: !Ansel@library@5\", \"20: nobody@park@5\".\n"
     "Every report number must appear: the tool refuses a submission that leaves any out and names "
@@ -80,26 +81,30 @@ def parse_lines(case: Case, lines: list, n_reports: int | None = None) -> list:
             raise InputError(f"line {k}: expected 'number: facts', got {str(line)[:60]!r}")
         rid, body = int(m.group(1)), m.group(2)
         seen.add(rid)
-        nb = re.match(r"^nobody\s*@\s*([A-Za-z]+)\s*@\s*(\d+)$", body, re.I)
+        nb = re.match(r"^(!?)\s*nobody\s*@\s*([A-Za-z]+)\s*@\s*(\d+)$", body, re.I)
         if nb:
-            r, t = _room(rooms, nb.group(1), k), _stepn(case, nb.group(2), k)
-            cons.extend(((s, ((r, t, False),)),) for s in range(case.S))
+            r, t = _room(rooms, nb.group(2), k), _stepn(case, nb.group(3), k)
+            if nb.group(1):   # someone was there: one alternative per suspect
+                cons.append(tuple((s, ((r, t, True),)) for s in range(case.S)))
+            else:             # nobody was there: no suspect was
+                cons.extend(((s, ((r, t, False),)),) for s in range(case.S))
             continue
+        if "|" not in body and "&" in body:
+            facts = [_fact(names, rooms, case, f, k) for f in body.split("&")]
+            if len({s for s, _ in facts}) > 1:
+                # one alternative about several people: each fact is its own constraint
+                cons.extend(((s, (lit,)),) for s, lit in facts)
+                continue
         alts = []
         for alt in body.split("|"):
             by_person, lits = None, []
             for fact in alt.split("&"):
-                fm = _FACT.match(fact.strip())
-                if not fm:
-                    raise InputError(f"line {k}: cannot read fact {fact.strip()[:40]!r}")
-                neg, name, room, step = fm.groups()
-                s = names.get(name.lower())
-                if s is None:
-                    raise InputError(f"line {k}: unknown person {name!r}")
+                s, lit = _fact(names, rooms, case, fact, k)
                 if by_person is not None and s != by_person:
-                    raise InputError(f"line {k}: facts joined by '&' must be about one person")
+                    raise InputError(f"line {k}: in a line with '|', facts joined by '&' must be "
+                                     "about one person")
                 by_person = s
-                lits.append((_room(rooms, room, k), _stepn(case, step, k), not neg))
+                lits.append(lit)
             alts.append((by_person, tuple(lits)))
         cons.append(tuple(alts))
     if n_reports is not None:
@@ -108,6 +113,17 @@ def parse_lines(case: Case, lines: list, n_reports: int | None = None) -> list:
             shown = ", ".join(map(str, missing[:40])) + (" ..." if len(missing) > 40 else "")
             raise InputError(f"{len(missing)} report(s) missing: {shown}. Send every report.")
     return cons
+
+
+def _fact(names, rooms, case, fact, k):
+    fm = _FACT.match(fact.strip())
+    if not fm:
+        raise InputError(f"line {k}: cannot read fact {fact.strip()[:40]!r}")
+    neg, name, room, step = fm.groups()
+    s = names.get(name.lower())
+    if s is None:
+        raise InputError(f"line {k}: unknown person {name!r}")
+    return s, (_room(rooms, room, k), _stepn(case, step, k), not neg)
 
 
 def _room(rooms, name, k):

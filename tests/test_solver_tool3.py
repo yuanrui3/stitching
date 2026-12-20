@@ -48,7 +48,8 @@ def test_bad_lines_are_explained():
                         (f"1: Nobodyknown@{room}@1", "unknown person"),
                         (f"1: {name}@nowhere@1", "unknown place"),
                         (f"1: {name}@{room}@99", "outside"),
-                        (f"1: {name}@{room}@1 & {case.names[1]}@{room}@2", "about one person")):
+                        (f"1: {name}@{room}@1 & {case.names[1]}@{room}@2 | {name}@{room}@3",
+                         "about one person")):
         try:
             parse_lines(case, [line])
             assert False, line
@@ -56,6 +57,21 @@ def test_bad_lines_are_explained():
             assert words in str(e), (line, str(e))
     cons = parse_lines(case, [f"1: nobody@{room}@2"])
     assert len(cons) == case.S and all(c[0][1] == ((0, 1, False),) for c in cons)
+
+
+def test_solver3b_someone_there_and_joined_people():
+    """solver3b (2026-12-19, from the Gemini dev check): !nobody, and & across people
+    in a line without |, which splits into one constraint per fact."""
+    cj = json.loads(json.dumps(build_case("dev", 6, 2)))
+    case = load_case(cj)[0].case
+    room = case.rooms[0]
+    (c,) = parse_lines(case, [f"1: !nobody@{room}@2"])
+    assert len(c) == case.S and all(lits == ((0, 1, True),) for _, lits in c)
+    every = " & ".join(f"!{n}@{room}@2" for n in case.names)
+    assert _norm(parse_lines(case, [f"1: {every}"])) == _norm(parse_lines(case, [f"1: nobody@{room}@2"]))
+    two = parse_lines(case, [f"1: {case.names[0]}@{room}@1 & {case.names[1]}@{room}@2"])
+    assert _norm(two) == {frozenset({(0, frozenset({(0, 0, True)}))}),
+                          frozenset({(1, frozenset({(0, 1, True)}))})}
 
 
 def test_agent_loop_with_solver3(tmp_path):

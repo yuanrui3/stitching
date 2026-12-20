@@ -1,0 +1,5 @@
+36 items to run (0 already done)
+spent so far: pilot $6.7034, project $67.2946
+ERROR s2-dev-000000-w1-n1000-k1000-plain URLError: <urlopen error [Errno 10054] An existing connection was forcibly closed by the remote host>
+  20 done; pilot $6.7034, project $67.2946
+finished: 35 answered, 1 errors; spent pilot $6.7034, project $67.2946
