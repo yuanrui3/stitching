@@ -103,14 +103,15 @@ else:
         P(f"- items with any error: {len(wrong)}; of these, last translation not exact: "
           f"{sum(not r.get('translation_exact') for r in wrong)} (prediction 3 counts this share)\n")
 
-    P("## Snap lag\n")
-    P("Smallest ladder offset >= 0 from which every later verdict is correct (ladder 0, +1, +3, +8).\n")
-    lags = snap_lags(rows)
-    for w in widths:
-        c = Counter("never" if v is None else f"{v:+d}" for (cid, _), v in lags.items()
-                    if cid.endswith(f"-w{w}"))
-        P(f"- width {w}: {dict(sorted(c.items()))}")
-    P("")
+    if cfg.get("stage", 1) == 1:  # Stage 2 asks only N - 1 and N per size: see its matched pairs
+        P("## Snap lag\n")
+        P("Smallest ladder offset >= 0 from which every later verdict is correct (ladder 0, +1, +3, +8).\n")
+        lags = snap_lags(rows)
+        for w in widths:
+            c = Counter("never" if v is None else f"{v:+d}" for (cid, _), v in lags.items()
+                        if cid.endswith(f"-w{w}"))
+            P(f"- width {w}: {dict(sorted(c.items()))}")
+        P("")
 if cfg.get("stage", 1) == 2:
     from stitch.stage2_summary import stage2_tables
     stage2_tables(rows, cfg, table, P, fmt, ratio_ci, dry_run=a.dry_run)

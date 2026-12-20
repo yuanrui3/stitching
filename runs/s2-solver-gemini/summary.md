@@ -74,14 +74,6 @@ model `gemini-3.5-flash-lite`, effort `medium`, arm `solver`, split `test` world
 - turns per item: median 2, max 8; tool calls with input errors: 25
 - items with any error: 31; of these, last translation not exact: 31 (prediction 3 counts this share)
 
-## Snap lag
-
-Smallest ladder offset >= 0 from which every later verdict is correct (ladder 0, +1, +3, +8).
-
-- width 1: {'+0': 1, 'never': 3}
-- width 2: {'never': 2}
-- width 3: {'never': 2}
-
 ## Stage 2 by size
 
 Each world is asked at every size (100, 300, 1,000, 3,000 reports), at N − 1 (not yet settled) and N (settled by report N). The settling report is always the last one, so the N − 1 / N contrast also tests the end of the context (reports/math_notes.md, section 6).
@@ -121,11 +113,13 @@ Each world is asked at every size (100, 300, 1,000, 3,000 reports), at N − 1 (
 
 ## Matched pairs: N − 1 and N both right
 
-| group | both right |
-|---|---|
-| 100 reports | 62 [50–67] |
-| 300 reports | 57 [50–60] |
-| 1,000 reports | 14 [0–17] |
+Each size asks one case only twice, just before the settling report and at it, so this measures whether the verdict changes correctly, not whether a right answer persists. Pairs with one side missing are counted, not scored.
+
+| group | both right | complete pairs | one side missing |
+|---|---|---|---|
+| 100 reports | 62 [50–67] (5 of 8) | 8 | 0 |
+| 300 reports | 57 [50–60] (4 of 7) | 7 | 1 with only N − 1 |
+| 1,000 reports | 14 [0–17] (1 of 7) | 7 | 1 with only N |
 
 ## Three intervals by size
 

@@ -53,13 +53,23 @@ def stage2_tables(rows, cfg, table, P, fmt, ratio_ci, dry_run=False):
         by[(r["case_id"], r.get("size"), r["style"])][r["offset"]] = r
     pairs = [{"case_id": k[0], "size": k[1], "both": p[-1]["verdict_correct"] and p[0]["verdict_correct"]}
              for k, p in by.items() if -1 in p and 0 in p]
+    halves = [{"size": k[1], "has": "N − 1" if -1 in p else "N"} for k, p in by.items()
+              if (-1 in p) != (0 in p)]
     P("## Matched pairs: N − 1 and N both right\n")
-    P("| group | both right |")
-    P("|---|---|")
+    P("Each size asks one case only twice, just before the settling report and at it, so this "
+      "measures whether the verdict changes correctly, not whether a right answer persists. "
+      "Pairs with one side missing are counted, not scored.\n")
+    P("| group | both right | complete pairs | one side missing |")
+    P("|---|---|---|---|")
     for s in sizes:
         sub = [m for m in pairs if m["size"] == s]
-        if sub:
-            P(f"| {s:,} reports | {fmt(ratio_ci(sub, lambda m: m['both'], lambda m: 1))} |")
+        half = [h for h in halves if h["size"] == s]
+        if sub or half:
+            k = sum(bool(m["both"]) for m in sub)
+            cell = fmt(ratio_ci(sub, lambda m: m['both'], lambda m: 1)) if sub else "–"
+            miss = ", ".join(f"{sum(h['has'] == x for h in half)} with only {x}"
+                             for x in ("N − 1", "N") if any(h["has"] == x for h in half)) or "0"
+            P(f"| {s:,} reports | {cell} ({k} of {len(sub)}) | {len(sub)} | {miss} |")
     P("")
 
     # width 1: sizes 1,000 and 3,000 hold the same distinct facts (3,000 adds repeats)

@@ -45,10 +45,17 @@ def fmt(ci, pct=True) -> str:
 
 def snap_lags(rows: list[dict]) -> dict:
     """Per (case, style): the smallest ladder offset >= 0 from which every later verdict is
-    correct. Returns {(case_id, style): lag or None (never settles within the ladder)}."""
+    correct. Returns {(case_id, style): lag or None (never settles within the ladder)}.
+
+    Stage 1 only: a Stage 2 case is asked at several report counts, and merging them under one
+    key let row order decide the result, so rows with more than one size per key are refused."""
     by = defaultdict(dict)
+    sizes = defaultdict(set)
     for r in rows:
         by[(r["case_id"], r["style"])][r["offset"]] = r["verdict_correct"]
+        sizes[(r["case_id"], r["style"])].add(r.get("size"))
+    if any(len(v) > 1 for v in sizes.values()):
+        raise ValueError("snap_lags: a case appears at more than one size; use the Stage 2 matched pairs")
     out = {}
     for key, pts in by.items():
         post = sorted(o for o in pts if o >= 0)

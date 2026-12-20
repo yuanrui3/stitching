@@ -44,3 +44,59 @@ def test_solver_flat_and_translation_share():
     assert "(100%) have a fullest translation that is not exact" in text and "holds (needs ≥ 80%)" in text
     text = _run(_rows({100: 1.0, 300: 0.9, 1000: 0.6, 3000: 0.3}, extra), "solver")
     assert "does not hold (needs ≤ 10)" in text
+
+
+# ---- regression fixture: archived Haiku Stage 2 scores, worlds 100006-100009 (no new calls) ----
+import json  # noqa: E402
+import random  # noqa: E402
+import re  # noqa: E402
+
+import pytest  # noqa: E402
+
+from stitch.stats import snap_lags  # noqa: E402
+
+ARCHIVE = pathlib.Path(__file__).resolve().parents[1] / "runs" / "s2-haiku" / "scores.jsonl"
+FIXTURE_WORLDS = ("100006", "100007", "100008", "100009")
+
+
+def _archived():
+    rows = [json.loads(x) for x in ARCHIVE.read_text(encoding="utf-8").splitlines() if x.strip()]
+    return [r for r in rows if r["case_id"].split("-")[2] in FIXTURE_WORLDS]
+
+
+def _pair_counts(rows):
+    """Per size: (both right, complete pairs, one-side-missing cell) from the pair table."""
+    text = _run(rows, "alone")
+    sec = text.split("## Matched pairs")[1].split("\n## ")[0]
+    return {m[0]: (m[1], m[2], m[3]) for m in
+            re.findall(r"\| ([\d,]+) reports \| .*?\((\d+) of \d+\) \| (\d+) \| ([^|]+) \|", sec)}
+
+
+@pytest.mark.skipif(not ARCHIVE.exists(), reason="archived Haiku Stage 2 scores not present")
+def test_pair_counts_ignore_row_order():
+    rows = _archived()
+    assert len(rows) == 72  # 4 worlds x 3 widths x 3 sizes x 2 offsets (one rendering per case)
+    base = _pair_counts(rows)
+    assert base == {"100": ("1", "12", "0"), "300": ("1", "12", "0"), "1,000": ("0", "12", "0")}
+    for seed in range(32):
+        rr = rows[:]
+        random.Random(seed).shuffle(rr)
+        assert _pair_counts(rr) == base
+    assert _pair_counts(rows[::-1]) == base
+
+
+@pytest.mark.skipif(not ARCHIVE.exists(), reason="archived Haiku Stage 2 scores not present")
+def test_one_side_missing_is_counted_not_scored():
+    rows = _archived()
+    drop = next(i for i, r in enumerate(rows) if r["size"] == 300 and r["offset"] == 0)
+    got = _pair_counts(rows[:drop] + rows[drop + 1:])
+    assert got["300"] == ("1", "11", "1 with only N − 1")
+    assert got["100"] == ("1", "12", "0")
+
+
+@pytest.mark.skipif(not ARCHIVE.exists(), reason="archived Haiku Stage 2 scores not present")
+def test_snap_lags_refuses_cases_across_sizes():
+    with pytest.raises(ValueError):
+        snap_lags(_archived())
+    one_size = [r for r in _archived() if r["size"] == 100]
+    snap_lags(one_size)  # a single size per case is fine
